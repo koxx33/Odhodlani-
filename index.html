@@ -7,7 +7,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#262d1f">
-<title>Odhodlaní: Normandie – sólo (v0.3.0)</title>
+<title>Odhodlaní: Normandie – sólo (v0.3.1)</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
 :root{
   --desk:#262d1f; --desk2:#2f3727; --line:#4a5440; --paper:#ece2c6; --paper2:#ddd2b4; --ink:#1f1d17; --cream:#f0e8d2; --muted:#c3bba2;
@@ -1299,6 +1302,10 @@ G = newGame(1, 'normal'); startRound(G);
 UI.rule = 'posily';
 UI.modal = menuHTML().replace('<div class="actions"><button class="btn ghost" data-act="close">Zpět do hry</button></div>', '');
 render();
+// instalace jako aplikace (PWA): service worker jen na webu, ne při otevření souboru
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
 </script>
 </body>
 </html>
