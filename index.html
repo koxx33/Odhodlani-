@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#262d1f">
-<title>Odhodlaní: Normandie – sólo (v0.4.0)</title>
+<title>Odhodlaní: Normandie – sólo (v0.5.0)</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -178,11 +178,53 @@ body.landscape .dock{flex:1 1 44%;max-height:none;min-width:280px;max-width:520p
 body.landscape .dock .card{width:78px;min-height:98px}
 .banner{margin-top:8px;padding:10px 12px;border-radius:10px;font-size:14px}
 .banner.hit{background:#5a2620}.banner.miss{background:#33402c}
+
+/* --- ilustrované karty --- */
+.card{width:108px;min-height:154px;padding:0;gap:0;overflow:hidden;border:3px solid var(--us);background:var(--paper);border-radius:10px;display:flex;flex-direction:column;text-align:left;position:relative}
+.card.de{border-color:var(--de)}
+.card.fog{border-color:#8a826c;background:#e2dccb}
+.card .cart{position:relative;height:62px;flex:0 0 auto;border-bottom:2px solid rgba(0,0,0,.25);overflow:hidden}
+.card .cart svg{display:block}
+.card .cini{position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:6px;background:var(--us);color:#fff;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center;font-family:ui-monospace,Menlo,monospace;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.card.de .cini{background:var(--de)} .card.fog .cini{background:#5f5a4c}
+.card .csq{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;background:#e2b43a;color:#1f1d17;font-weight:900;font-size:13px;display:flex;align-items:center;justify-content:center;border:2px solid #1f1d17}
+.card .cname{background:#33461b;color:#f3eedc;font-weight:800;font-size:11px;letter-spacing:.4px;text-transform:uppercase;padding:3px 6px;line-height:1.15;font-family:"Big Shoulders Stencil Display","Arial Narrow",system-ui,sans-serif}
+.card.de .cname{background:#1d3e46} .card.fog .cname{background:#5f5a4c}
+.card .cacts{padding:4px 5px 5px;display:flex;flex-direction:column;gap:2px;font-size:10px;color:#3b3628;line-height:1.2}
+.card .cact{display:flex;align-items:center;gap:4px;white-space:nowrap}
+.card .cact svg{flex:0 0 auto;color:#4f6b2c}
+.card.de .cact svg{color:#2f5f6b}
+.card .cact b{margin-left:auto;font-family:ui-monospace,Menlo,monospace;font-size:10.5px}
+.card .cfog{padding:5px;font-size:10px;color:#4a4638}
+.card.mini{width:80px;min-height:0}
+.card.mini .cart{height:46px}
+.card.mini .cini{width:20px;height:20px;font-size:12px}
+.card.mini .csq{width:18px;height:18px;font-size:11px}
+.card.mini .cname{font-size:9.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card.selc{outline:3px solid var(--gold);outline-offset:1px;transform:translateY(-5px)}
+.card.cur{outline:3px solid var(--gold);outline-offset:1px}
+body.phone .dock .card{width:98px;min-height:142px;padding:0}
+body.phone .dock .card .cart{height:54px}
+body.phone .dock .card.mini{width:72px;min-height:0}
+body.phone .dock .card.mini .cart{height:42px}
+body.landscape .dock .card{width:92px;min-height:136px}
+/* pod palbou */
+.ubtn.supp svg{filter:grayscale(.7) brightness(.8)}
+.ubtn.supp::after{content:"";position:absolute;inset:8%;border-radius:50%;background:repeating-linear-gradient(45deg,rgba(255,255,255,.6) 0 3px,transparent 3px 7px);pointer-events:none}
+.updbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;margin:6px 0 0;border-radius:10px;background:#3e4a26;border:1px solid var(--gold);font-size:13px}
+.updbar .btn{min-height:36px;padding:4px 10px;font-size:13px}
+.scenlist{display:flex;flex-direction:column;gap:6px}
+.scen{display:block;width:100%;text-align:left;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#262d1f;color:var(--cream);min-height:44px}
+.scen.on{border-color:var(--gold);background:#3a4430}
+.scen b{color:var(--gold)}
+.scen small{display:block;color:var(--muted);margin-top:2px;line-height:1.35}
+.resume{width:100%;margin-bottom:8px}
 </style>
 </head>
 <body>
 <div class="app" id="app">
   <header id="hdr"></header>
+  <div id="updbar"></div>
   <div class="layout">
     <div class="mapcol">
       <div class="viewport" id="viewport">
@@ -198,124 +240,156 @@ body.landscape .dock .card{width:78px;min-height:98px}
   <div id="modalroot"></div>
 </div>
 <script>
-// ===== ODHODLANÍ – SÓLO: herní jádro (scénář 1 La Raye) =====
-const TILES = {
-  '2B': { col: 0, y: 2, cover: 2, obj: 1, art: 'hedge' },
-  '16B': { col: 0, y: 4, cover: 2, obj: 1, art: 'field2' },
-  '6A': { col: 0, y: 6, cover: 1, obj: 2, art: 'farm' },
-  '17B': { col: 1, y: 1, cover: 3, obj: 0, art: 'forest' },
-  '13B': { col: 1, y: 3, cover: 1, obj: 2, art: 'village' },
-  '3B': { col: 1, y: 5, cover: 0, obj: 0, art: 'wheat' },
-  '7A': { col: 2, y: 0, cover: 2, obj: 1, art: 'hedge' },
-  '12B': { col: 2, y: 2, cover: 0, obj: 0, art: 'meadow' },
-  '8A': { col: 2, y: 4, cover: 2, obj: 0, art: 'field2' },
-  '4B': { col: 3, y: 1, cover: 0, obj: 0, art: 'wheat' },
-  '5B': { col: 3, y: 3, cover: 1, obj: 3, art: 'farm' },
-  '11B': { col: 3, y: 5, cover: 0, obj: 0, art: 'meadow' }
+// ===== ODHODLANÍ – SÓLO: herní jádro (Normandie, scénáře 1–3) =====
+// Fyzické dílky: kryt je natištěný na dílku, hodnotu cíle určuje scénář.
+const TILE_INFO = {
+  '1A': { cover: 0 }, '1B': { cover: 1 }, '2B': { cover: 2 }, '3B': { cover: 0 }, '4A': { cover: 3 }, '4B': { cover: 0 },
+  '5A': { cover: 1 }, '5B': { cover: 1 }, '6A': { cover: 1 }, '6B': { cover: 1 }, '7A': { cover: 2 }, '8A': { cover: 2 },
+  '9B': { cover: 0 }, '10B': { cover: 0 }, '11B': { cover: 0 }, '12B': { cover: 0 }, '13A': { cover: 0 }, '13B': { cover: 1 },
+  '14A': { cover: 0 }, '15A': { cover: 0 }, '15B': { cover: 2 }, '16B': { cover: 2 }, '17B': { cover: 3 }, '18A': { cover: 0 }, '18B': { cover: 3 }
 };
-const TILE_IDS = Object.keys(TILES);
-const DEPLOY = { US: '17B', DE: '5B' };
-const WIN_OBJ = 5;
-const INI = { SGT: 9, SL: 7, S: 6, R: 5, F: 1 };
-const DEF = { R: 4, S: 5 };
-const CARD_NAME = {
-  US: { SGT: 'Seržant', SL: 'Velitel družstva', S: 'Pátrači', R: 'Střelci', F: 'Válečný zmatek' },
-  DE: { SGT: 'Feldvébl', SL: 'Velitel družstva', S: 'Pátrači', R: 'Střelci', F: 'Válečný zmatek' }
-};
-const UNIT_NAME = { R: 'Střelci', S: 'Pátrači' };
-const UNIT_SHORT = { R: 'Stř', S: 'Pát' };
-
-function isAdj(a, b) {
-  const A = TILES[a], B = TILES[b];
-  if (a === b) return false;
-  if (A.col === B.col) return Math.abs(A.y - B.y) === 2;
-  if (Math.abs(A.col - B.col) === 1) return Math.abs(A.y - B.y) < 2;
-  return false;
-}
-const NEIGH = {};
-TILE_IDS.forEach(a => { NEIGH[a] = TILE_IDS.filter(b => isAdj(a, b)); });
-const DIST = {};
-TILE_IDS.forEach(a => {
-  DIST[a] = {}; DIST[a][a] = 0;
-  let frontier = [a];
-  while (frontier.length) {
-    const nf = [];
-    frontier.forEach(t => NEIGH[t].forEach(n => { if (DIST[a][n] === undefined) { DIST[a][n] = DIST[a][t] + 1; nf.push(n); } }));
-    frontier = nf;
+// x, y v půlkách dílku; třetí číslo = hodnota cíle
+const SCEN = {
+  1: {
+    id: 1, name: 'La Raye', date: '15. června 1944', ini: 'US',
+    story: 'Američtí průzkumníci narazili u statku La Raye na německou hlídku. Obě strany se snaží ovládnout okolní statky a ploty.',
+    tiles: { '2B': [0, 2, 1], '16B': [0, 4, 1], '6A': [0, 6, 2], '17B': [2, 1, 0], '13B': [2, 3, 2], '3B': [2, 5, 0], '7A': [4, 0, 1], '12B': [4, 2, 0], '8A': [4, 4, 0], '4B': [6, 1, 0], '5B': [6, 3, 3], '11B': [6, 5, 0] },
+    deploy: { US: { ALL: '17B' }, DE: { ALL: '5B' } },
+    ctl: { US: { '2B': 's', '17B': 's' }, DE: { '8A': 's', '5B': 'c' } },
+    units: { US: { RA: '17B', RB: '17B', SA: '17B', SB: '17B' }, DE: { RA: '5B', RB: '5B', SA: '5B', SB: '5B' } },
+    decks: {
+      US: { SGT: [1, 0], SL_A: [1, 0], SL_B: [1, 0], R_A: [1, 4], R_B: [1, 4], S_A: [1, 2], S_B: [1, 2], F: [2, 8] },
+      DE: { SGT: [1, 0], SL_A: [1, 0], SL_B: [1, 0], R_A: [1, 4], R_B: [1, 4], S_A: [1, 2], S_B: [1, 2], F: [2, 8] }
+    },
+    win: { US: { obj: 5 }, DE: { obj: 5 } },
+    goal: { US: 'Ovládni cíle v hodnotě 5.', DE: 'Ovládnout cíle v hodnotě 5.' },
+    algo: { R: 'R_N8A', S: 'S_N14B', SL: 'SL_N6A', SGT: 'SGT_OWN', M: 'M_OWN' }, scoutTarget: '6A'
+  },
+  2: {
+    id: 2, name: 'Montmartin-en-Graignes', date: '15. června 1944', ini: 'US',
+    story: 'Na okraji vesnice s kostelní věží drží Němci kulometné hnízdo. Stačí ti ovládnout jediný cíl – ale nesmíš přijít o všechny střelce.',
+    tiles: { '7A': [0, 3, 0], '3B': [0, 5, 0], '6B': [0, 7, 1], '15B': [2, 0, 0], '10B': [2, 2, 0], '2B': [2, 4, 0], '12B': [2, 6, 0], '5B': [2, 8, 1], '4A': [4, 1, 0], '16B': [4, 3, 0], '11B': [4, 5, 0], '18B': [4, 7, 0], '9B': [6, 2, 0], '8A': [6, 4, 0], '1B': [6, 6, 1] },
+    deploy: { US: { A: '15B', B: '4A' }, DE: { ALL: '18B' } },
+    ctl: { US: { '15B': 's', '10B': 's', '4A': 's', '9B': 's' }, DE: { '18B': 's' } },
+    units: { US: { RA: '15B', SA: '15B', RB: '4A', SB: '4A' }, DE: { MA: '18B', RA: '18B', SA: '18B' } },
+    decks: {
+      US: { SGT: [1, 0], SL_A: [1, 0], SL_B: [1, 0], R_A: [2, 3], R_B: [2, 3], S_A: [1, 2], S_B: [1, 2], F: [2, 8] },
+      DE: { SGT: [1, 0], SL_A: [1, 0], R_A: [2, 3], S_A: [1, 2], M_A: [1, 2], F: [3, 7] }
+    },
+    win: { US: { obj: 1 }, DE: { suppress: true } },
+    goal: { US: 'Ovládni 1 cíl (kostel 1B, 5B nebo 6B).', DE: 'Potlačit tvé síly – žádní tví střelci na plánu.' },
+    algo: { R: 'R_S2', S: 'S_S2', SL: 'SL_N6A', SGT: 'SGT_OWN', M: 'M_OWN' }
+  },
+  3: {
+    id: 3, name: 'Přepadení přes kanál', date: '16. června 1944', ini: 'DE',
+    story: 'V noci Němci zaútočili přes kanál Vire-et-Taute. Kdo ovládne břehy a most, ten zvítězí.',
+    tiles: { '1A': [1, 0, 2], '7A': [3, 0, 0], '10B': [5, 0, 0], '5A': [7, 0, 2], '6A': [0, 2, 2], '3B': [2, 2, 0], '12B': [4, 2, 0], '9B': [6, 2, 0], '17B': [8, 2, 0], '13A': [1, 4, 1], '15A': [3, 4, 1], '14A': [5, 4, 1], '18A': [7, 4, 3], '4A': [2, 6, 0], '11B': [4, 6, 0], '2B': [6, 6, 0] },
+    deploy: { US: { ALL: '1A' }, DE: { ALL: '11B' } },
+    ctl: { US: { '1A': 'c', '7A': 's', '3B': 's' }, DE: { '14A': 's', '11B': 's', '2B': 's' } },
+    units: { US: { RA: '1A', RB: '1A', SA: '1A', SB: '1A' }, DE: { RA: '11B', RB: '11B', SA: '11B', SB: '11B' } },
+    decks: {
+      US: { SGT: [1, 0], SL_A: [1, 0], SL_B: [1, 0], R_A: [1, 4], R_B: [1, 4], S_A: [1, 2], S_B: [1, 2], M_A: [0, 3], M_B: [0, 3], F: [2, 8] },
+      DE: { SGT: [1, 0], SL_A: [1, 0], SL_B: [1, 0], R_A: [1, 4], R_B: [1, 4], S_A: [1, 2], S_B: [1, 2], M_A: [0, 3], M_B: [0, 3], F: [2, 8] }
+    },
+    win: { US: { obj: 6 }, DE: { obj: 6 } },
+    goal: { US: 'Ovládni cíle v hodnotě 6.', DE: 'Ovládnout cíle v hodnotě 6.' },
+    algo: { R: 'R_N8A', S: 'S_GEN', SL: 'SL_N6A', SGT: 'SGT_OWN', M: 'M_OWN' }
   }
-});
-const dist = (a, b) => DIST[a][b];
+};
 
-function makeRng(seed) {
-  let s = seed >>> 0 || 1;
-  return () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; };
+let TILES = {}, TILE_IDS = [], NEIGH = {}, DIST = {}, SC = SCEN[1];
+function isAdj(a, b) {
+  const A = TILES[a], B = TILES[b]; if (a === b) return false;
+  const dx = Math.abs(A.x - B.x), dy = Math.abs(A.y - B.y);
+  return (dx === 2 && dy < 2) || (dy === 2 && dx < 2);
 }
+function setScenario(id) {
+  SC = SCEN[id] || SCEN[1];
+  TILES = {};
+  Object.entries(SC.tiles).forEach(([k, [x, y, o]]) => { TILES[k] = { x, y, obj: o, cover: TILE_INFO[k].cover }; });
+  TILE_IDS = Object.keys(TILES);
+  NEIGH = {}; TILE_IDS.forEach(a => { NEIGH[a] = TILE_IDS.filter(b => isAdj(a, b)); });
+  DIST = {};
+  TILE_IDS.forEach(a => {
+    DIST[a] = { [a]: 0 }; let fr = [a];
+    while (fr.length) { const nf = []; fr.forEach(t => NEIGH[t].forEach(n => { if (DIST[a][n] === undefined) { DIST[a][n] = DIST[a][t] + 1; nf.push(n); } })); fr = nf; }
+  });
+}
+setScenario(1);
+const dist = (a, b) => (DIST[a] && DIST[a][b] !== undefined ? DIST[a][b] : 99);
 
-// ---------- stav ----------
-let NEXT_ID = 1;
-function card(t, sq) { return { id: NEXT_ID++, t, sq: sq || null }; }
-function shuffle(G, arr) {
-  for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(G.rng() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; }
-  return arr;
+const INI = { SGT: 9, SL: 7, S: 6, R: 5, M: 3, F: 1 };
+const DEF = { R: 4, S: 5, M: 4 };
+const CARD_NAME = {
+  US: { SGT: 'Seržant', SL: 'Velitel družstva', S: 'Pátrači', R: 'Střelci', M: 'Kulometčíci', F: 'Válečný zmatek' },
+  DE: { SGT: 'Feldvébl', SL: 'Velitel družstva', S: 'Pátrači', R: 'Střelci', M: 'Kulometčíci', F: 'Válečný zmatek' }
+};
+const UNIT_NAME = { R: 'Střelci', S: 'Pátrači', M: 'Kulometčíci' };
+const UNIT_SHORT = { R: 'Stř', S: 'Pát', M: 'Kul' };
+const DANGER = { R: 3, M: 2, S: 1 };
+
+// ---------- náhoda (stav je v G.rs, aby šel uložit) ----------
+function rnd(G) { let s = G.rs >>> 0 || 1; s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; G.rs = s; return s / 4294967296; }
+function attachRng(G) { Object.defineProperty(G, 'rng', { value: () => rnd(G), enumerable: false, configurable: true, writable: true }); return G; }
+
+function card(G, t, sq) { return { id: G.nid++, t, sq: sq || null }; }
+function shuffle(G, arr) { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(G.rng() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; }
+
+function buildDeck(G, cfg) {
+  const deck = [], supply = []; let fog = 0;
+  Object.entries(cfg).forEach(([k, [d, s]]) => {
+    if (k === 'F') { for (let i = 0; i < d; i++) deck.push(card(G, 'F')); fog = s; return; }
+    const [t, sq] = k.split('_');
+    for (let i = 0; i < d; i++) deck.push(card(G, t, sq));
+    for (let i = 0; i < s; i++) supply.push(card(G, t, sq));
+  });
+  return { deck, supply, fog };
 }
-function startingDeck() {
-  return [card('SGT'), card('SL', 'A'), card('SL', 'B'), card('R', 'A'), card('R', 'B'), card('S', 'A'), card('S', 'B'), card('F'), card('F')];
-}
-function startingSupply() {
-  const s = [];
-  for (let i = 0; i < 4; i++) { s.push(card('R', 'A')); s.push(card('R', 'B')); }
-  for (let i = 0; i < 2; i++) { s.push(card('S', 'A')); s.push(card('S', 'B')); }
-  return s;
-}
-function makeUnits(side) {
+function makeUnits(side, cfg, start) {
   const u = {};
-  ['A', 'B'].forEach(sq => ['R', 'S'].forEach(t => {
-    u[t + sq] = { key: t + sq, side, t, sq, tile: DEPLOY[side], markers: 0 };
-  }));
+  Object.keys(cfg).forEach(k => {
+    const [t, sq] = k.split('_'); if (!DEF[t]) return;
+    u[t + sq] = { key: t + sq, side, t, sq, tile: (start && start[t + sq]) || null, markers: 0, supp: false };
+  });
   return u;
 }
 
 function newGame(seed, difficulty, opts) {
-  NEXT_ID = 1;
   opts = opts || {};
-  const G = { rng: makeRng(seed || (Date.now() & 0xffffffff)), seed, difficulty: difficulty || 'normal', controlRule: opts.controlRule === 'base' ? 'base' : 'posily' };
-  G.round = 0;
-  G.initiative = 'US';
-  G.over = null; // {winner, reason}
-  G.log = [];
-  G.tiles = {};
-  TILE_IDS.forEach(t => { G.tiles[t] = { US: null, DE: null }; });
-  G.tiles['2B'].US = 's'; G.tiles['17B'].US = 's';
-  G.tiles['8A'].DE = 's'; G.tiles['5B'].DE = 'c';
-  G.units = { US: makeUnits('US'), DE: makeUnits('DE') };
-  G.us = { deck: shuffle(G, startingDeck()), hand: [], discard: [], played: [], supply: startingSupply(), removed: [], fog: 8 };
-  const deSupply = startingSupply();
-  G.de = {
-    deck: shuffle(G, startingDeck()), discard: [], active: [], facedown: [], removed: [], fog: 8,
-    bolster: { A: shuffle(G, deSupply.filter(c => c.sq === 'A')), B: shuffle(G, deSupply.filter(c => c.sq === 'B')) },
-    bid: null
-  };
+  setScenario(opts.scenario || 1);
+  const G = attachRng({ rs: (seed >>> 0) || 12345, nid: 1, ord: 0, scen: SC.id, difficulty: difficulty || 'normal', controlRule: opts.controlRule === 'base' ? 'base' : 'posily' });
+  G.round = 0; G.initiative = SC.ini; G.over = null; G.log = [];
+  G.tiles = {}; TILE_IDS.forEach(t => { G.tiles[t] = { US: null, DE: null }; });
+  ['US', 'DE'].forEach(s => Object.entries(SC.ctl[s]).forEach(([t, v]) => { G.tiles[t][s] = v; }));
+  G.units = { US: makeUnits('US', SC.decks.US, SC.units.US), DE: makeUnits('DE', SC.decks.DE, SC.units.DE) };
+  const U = buildDeck(G, SC.decks.US), D = buildDeck(G, SC.decks.DE);
+  G.us = { deck: shuffle(G, U.deck), hand: [], discard: [], played: [], supply: U.supply, removed: [], fog: U.fog };
+  G.de = { deck: shuffle(G, D.deck), discard: [], active: [], facedown: [], removed: [], fog: D.fog, bid: null,
+    bolster: { A: shuffle(G, D.supply.filter(c => c.sq === 'A')), B: shuffle(G, D.supply.filter(c => c.sq === 'B')) } };
   G.phase = 'start';
+  log(G, `Scénář ${SC.id}: ${SC.name}. Tvůj úkol: ${SC.goal.US}`);
   return G;
 }
+function restoreGame(obj) { setScenario(obj.scen || 1); return attachRng(obj); }
 
-function log(G, msg, kind) { G.log.push({ r: G.round, msg, kind: kind || '' }); }
+function log(G, msg, kind) { G.log.push({ r: G.round, msg, kind: kind || '' }); if (G.log.length > 400) G.log.splice(0, G.log.length - 400); }
 function cname(side, c) { return CARD_NAME[side][c.t] + (c.sq ? ' ' + c.sq : ''); }
 function uname(u) { return UNIT_NAME[u.t] + ' ' + u.sq; }
 function other(side) { return side === 'US' ? 'DE' : 'US'; }
+function deployOf(side, u) { const D = SC.deploy[side]; return (u && D[u.sq]) || D.ALL || Object.values(D)[0]; }
 
 // ---------- balíčky ----------
 function drawUS(G, n) {
   const P = G.us; const got = [];
   for (let i = 0; i < n; i++) {
-    if (!P.deck.length) { if (!P.discard.length) break; P.deck = shuffle(G, P.discard); P.discard = []; log(G, 'Zamíchán tvůj odhazovací balíček.'); }
+    if (!P.deck.length) { if (!P.discard.length) break; P.deck = shuffle(G, P.discard); P.discard = []; log(G, 'Zamíchán tvůj odhazovací balíček.', 'shuffle'); }
     const c = P.deck.pop(); P.hand.push(c); got.push(c);
   }
   return got;
 }
 function drawDE(G) {
   const D = G.de;
-  if (!D.deck.length) { if (!D.discard.length) return null; D.deck = shuffle(G, D.discard); D.discard = []; log(G, 'VS zamíchal odhazovací balíček.'); }
+  if (!D.deck.length) { if (!D.discard.length) return null; D.deck = shuffle(G, D.discard); D.discard = []; log(G, 'VS zamíchal odhazovací balíček.', 'shuffle'); }
   return D.deck.pop();
 }
 
@@ -327,7 +401,7 @@ function totalDef(G, target, fromTile) { return DEF[target.t] + TILES[target.til
 function dieHitChance(def) { if (def <= 1) return 1; return (1 + Math.max(0, 10 - def)) / 10; }
 function hitChance(def, n) { return 1 - Math.pow(1 - dieHitChance(def), n); }
 function canControl(G, side, unit) {
-  if (unit.t !== 'R' || !unit.tile) return false;
+  if (unit.t !== 'R' || !unit.tile || unit.supp) return false;
   const T = G.tiles[unit.tile];
   if (T[side] !== 's') return false;
   const o = other(side);
@@ -336,17 +410,16 @@ function canControl(G, side, unit) {
   if (T[o] === 'c' && enemy) return false; // Posily: s nepřítelem jen, pokud pole ještě neovládá
   return true;
 }
-function danger(u) { return u.t === 'R' ? 2 : 1; }
+function winGoal(side) { return SC.win[side]; }
 
 // ---------- akce (společné) ----------
 function moveUnit(G, side, unit, path, scouting) {
-  // path = seznam polí (bez výchozího)
   let fogAdded = 0;
   path.forEach(t => {
     if (scouting && !G.tiles[t][side]) {
       G.tiles[t][side] = 's';
       const P = side === 'US' ? G.us : G.de;
-      if (P.fog > 0) { P.fog--; P.discard.push(card('F')); fogAdded++; }
+      if (P.fog > 0) { P.fog--; P.discard.push(card(G, 'F')); fogAdded++; }
     }
     unit.tile = t;
   });
@@ -359,14 +432,18 @@ function doControl(G, side, unit) {
 }
 function rollDice(G, n) { const r = []; for (let i = 0; i < n; i++) r.push(Math.floor(G.rng() * 10)); return r; }
 
-function attack(G, side, attacker, target, n) {
+function attack(G, side, attacker, target, n, suppress) {
   const def = totalDef(G, target, attacker.tile);
   const dice = rollDice(G, n);
   const hit = dice.some(d => d === 0 || d >= def);
   const who = side === 'US' ? 'Tví' : 'VS:';
-  let msg = `${who} ${uname(attacker)} útočí na ${side === 'US' ? 'VS ' : 'tvé '}${uname(target)} (obrana ${def}). Hod: ${dice.join(', ')} → ${hit ? 'ZÁSAH' : 'vedle'}.`;
-  if (hit) msg += ' ' + casualty(G, other(side), target);
-  log(G, msg, hit ? 'hit' : 'miss');
+  let msg = `${who} ${uname(attacker)} – ${suppress ? 'krycí palba' : 'útok'} na ${side === 'US' ? 'VS ' : 'tvé '}${uname(target)} (obrana ${def}). Hod: ${dice.join(', ')} → ${hit ? 'ZÁSAH' : 'vedle'}.`;
+  if (hit) {
+    if (suppress) { if (target.supp) msg += ' Jednotka už je pod palbou – bez účinku.'; else { target.supp = true; msg += ` ${uname(target)} jsou pod palbou (nemohou provádět akce).`; } }
+    else msg += ' ' + casualty(G, other(side), target);
+  }
+  log(G, msg, hit ? (suppress ? 'supp' : 'hit') : 'miss');
+  G.lastFx = { side, from: attacker.tile, to: target.tile, hit, suppress: !!suppress, dice, def };
   return { dice, def, hit };
 }
 
@@ -382,7 +459,7 @@ function casualty(G, side, unit) {
         return `Vyřazena karta ${cname('US', c)} (${pile === 'hand' ? 'z ruky' : pile === 'discard' ? 'z odhazovacího balíčku' : 'z dobíracího balíčku'}).`;
       }
     }
-    unit.tile = null;
+    unit.tile = null; unit.supp = false;
     return `Žádná karta nezbyla – žeton ${uname(unit)} odstraněn z plánu.`;
   } else {
     const D = G.de;
@@ -392,9 +469,9 @@ function casualty(G, side, unit) {
     if (i >= 0) { D.removed.push(D.deck.splice(i, 1)[0]); shuffle(G, D.deck); return 'VS ztrácí kartu z dobíracího balíčku.'; }
     i = D.facedown.findIndex(match);
     if (i >= 0) { D.removed.push(D.facedown.splice(i, 1)[0]); return 'VS ztrácí kartu z průzkumu.'; }
-    const b = D.bolster[unit.sq]; i = b.findIndex(match);
+    const b = D.bolster[unit.sq] || []; i = b.findIndex(match);
     if (i >= 0) { D.removed.push(b.splice(i, 1)[0]); return 'VS ztrácí kartu z balíčku posil ' + unit.sq + '.'; }
-    unit.tile = null; unit.markers = 0;
+    unit.tile = null; unit.markers = 0; unit.supp = false;
     return `Žeton VS ${uname(unit)} odstraněn z plánu.`;
   }
 }
@@ -405,21 +482,24 @@ function rifleCardsLeft(G, side) {
   if (side === 'US') { const P = G.us; return [...P.deck, ...P.hand, ...P.discard, ...P.played, ...P.supply].some(isR); }
   const D = G.de; return [...D.deck, ...D.discard, ...D.active.map(a => a.c), ...D.facedown, ...D.bolster.A, ...D.bolster.B].some(isR);
 }
+function suppressed(G, side) { return !onBoard(G, side).some(u => u.t === 'R'); }
 function checkEnd(G) {
   if (G.over) return true;
-  const us = objScore(G, 'US'), de = objScore(G, 'DE');
-  if (us >= WIN_OBJ) { G.over = { winner: 'US', reason: `Ovládáš cíle v hodnotě ${us}.` }; }
-  else if (de >= WIN_OBJ) { G.over = { winner: 'DE', reason: `VS ovládá cíle v hodnotě ${de}.` }; }
-  else {
-    const supUS = !onBoard(G, 'US').some(u => u.t === 'R');
-    const supDE = !onBoard(G, 'DE').some(u => u.t === 'R');
-    if (supUS && supDE) {
-      const w = us > de ? 'US' : de > us ? 'DE' : G.initiative;
-      G.over = { winner: w, reason: `Obě strany jsou potlačené (žádní střelci na plánu). Rozhodují cíle ${us}:${de}${us === de ? ' a iniciativa' : ''}.` };
-    } else if (supUS && !rifleCardsLeft(G, 'US') && de > us) {
-      G.over = { winner: 'DE', reason: 'Beznadějná situace: nemáš žádné střelce a VS ovládá víc cílů.' };
-    } else if (supDE && !rifleCardsLeft(G, 'DE') && us > de) {
-      G.over = { winner: 'US', reason: 'Beznadějná situace VS: nemá žádné střelce a ty ovládáš víc cílů.' };
+  const sc = { US: objScore(G, 'US'), DE: objScore(G, 'DE') };
+  const sup = { US: suppressed(G, 'US'), DE: suppressed(G, 'DE') };
+  const reason = s => { const w = winGoal(s); return w.obj ? (s === 'US' ? `Ovládáš cíle v hodnotě ${sc.US}.` : `VS ovládá cíle v hodnotě ${sc.DE}.`) : (s === 'US' ? 'Potlačil jsi VS.' : 'VS potlačil tvé síly – nemáš na plánu žádné střelce.'); };
+  for (const s of ['US', 'DE']) {
+    const w = winGoal(s);
+    if ((w.obj && sc[s] >= w.obj) || (w.suppress && sup[other(s)])) { G.over = { winner: s, reason: reason(s) }; break; }
+  }
+  if (!G.over && sup.US && sup.DE) {
+    const w = sc.US > sc.DE ? 'US' : sc.DE > sc.US ? 'DE' : G.initiative;
+    G.over = { winner: w, reason: `Obě strany jsou potlačené. Rozhodují cíle ${sc.US}:${sc.DE}${sc.US === sc.DE ? ' a iniciativa' : ''}.` };
+  }
+  if (!G.over) for (const s of ['US', 'DE']) {
+    const o = other(s);
+    if (sup[s] && !rifleCardsLeft(G, s) && (winGoal(o).suppress || sc[o] > sc[s])) {
+      G.over = { winner: o, reason: s === 'US' ? 'Beznadějná situace: nemáš už žádné střelce.' : 'Beznadějná situace VS: nemá už žádné střelce.' }; break;
     }
   }
   if (G.over) { G.phase = 'over'; log(G, (G.over.winner === 'US' ? 'VÍTĚZSTVÍ! ' : 'PORÁŽKA. ') + G.over.reason, 'end'); }
@@ -427,12 +507,7 @@ function checkEnd(G) {
 }
 
 // ---------- kolo ----------
-function startRound(G) {
-  G.round++;
-  log(G, `— Kolo ${G.round} —`, 'round');
-  drawUS(G, 4);
-  G.phase = 'bid';
-}
+function startRound(G) { G.round++; log(G, `— Kolo ${G.round} —`, 'round'); drawUS(G, 4); G.phase = 'bid'; }
 
 function bid(G, cardId) {
   const P = G.us; const i = P.hand.findIndex(c => c.id === cardId);
@@ -443,15 +518,13 @@ function bid(G, cardId) {
   if (a > b) G.initiative = 'US'; else if (b > a) G.initiative = 'DE';
   P.discard.push(mine);
   G.de.bid = null;
-  if (vs) { if (G.initiative === 'DE' && b > a) G.de.bid = vs; else if (G.initiative === 'DE' && b === a && prev === 'DE') G.de.bid = vs; else G.de.discard.push(vs); }
-  // Pozn.: při shodě se iniciativa nemění; pokud ji drží VS, jeho karta zůstává v aktivní zóně.
+  if (vs) { if (G.initiative === 'DE' && (b > a || prev === 'DE')) G.de.bid = vs; else G.de.discard.push(vs); }
   if (G.de.bid && G.difficulty === 'easy') { G.de.discard.push(G.de.bid); G.de.bid = null; }
   log(G, `Iniciativa: ty ${cname('US', mine)} (${a}) × VS ${vs ? cname('DE', vs) : '—'} (${b < 0 ? '–' : b}) → ${G.initiative === 'US' ? 'začínáš ty' : 'začíná VS'}${a === b ? ' (shoda, beze změny)' : ''}.`);
   G.lastBid = { us: mine, de: vs };
   G.phase = G.initiative === 'US' ? 'us' : 'de-prep';
   G.firstDone = false;
 }
-
 function endUSTurn(G) {
   const P = G.us;
   P.discard.push(...P.hand, ...P.played); P.hand = []; P.played = [];
@@ -465,14 +538,14 @@ function afterHalf(G) {
 }
 
 // ---------- tah hráče ----------
-function unitForCard(G, side, c) { return (c.t === 'R' || c.t === 'S') ? G.units[side][c.t + c.sq] : null; }
+function unitForCard(G, side, c) { return DEF[c.t] ? G.units[side][c.t + c.sq] : null; }
 
 function usActions(G, c) {
-  // vrací seznam akcí s informací, zda jsou proveditelné
   const u = unitForCard(G, 'US', c);
   const acts = [];
-  const tile = u ? (u.tile || DEPLOY.US) : null;
+  const tile = u ? (u.tile || deployOf('US', u)) : null;
   const deTargets = onBoard(G, 'DE');
+  if (u && u.tile && u.supp) { acts.push({ k: 'rally', label: 'Vzpamatovat se', ok: true, note: 'Jednotka je pod palbou – karta ji jen vrátí do boje.' }); return acts; }
   if (c.t === 'R') {
     acts.push({ k: 'move', label: 'Přesun 1', ok: NEIGH[tile].some(t => G.tiles[t].US) });
     acts.push({ k: 'attack', label: 'Útok 1', n: 1, ok: deTargets.length > 0 });
@@ -486,6 +559,10 @@ function usActions(G, c) {
     acts.push({ k: 'attack', label: 'Útok 1', n: 1, ok: deTargets.length > 0 });
     acts.push({ k: 'recon', label: 'Průzkum', ok: G.us.hand.some(h => h.t === 'F') });
     acts.push({ k: 'confuse', label: 'Zmatení nepřítele', ok: G.de.fog > 0 });
+  } else if (c.t === 'M') {
+    acts.push({ k: 'move', label: 'Přesun 1', ok: NEIGH[tile].some(t => G.tiles[t].US) });
+    acts.push({ k: 'attack', label: 'Útok 2', n: 2, ok: deTargets.length > 0 });
+    acts.push({ k: 'suppress', label: 'Krycí palba 4', n: 4, ok: deTargets.some(d => !d.supp) });
   } else if (c.t === 'SL') {
     acts.push({ k: 'bolster', label: `Posily 2 ${c.sq}`, n: 2, sq: c.sq, ok: G.us.supply.some(s => s.sq === c.sq) });
     acts.push({ k: 'inspire', label: `Povzbuzení 1 ${c.sq}`, sq: c.sq, ok: G.us.played.some(p => p.sq === c.sq && p.id !== c.id) });
@@ -495,13 +572,11 @@ function usActions(G, c) {
   }
   return acts;
 }
-
 function playUS(G, cardId) {
-  // vyloží kartu z ruky na stůl, nasadí jednotku, je-li třeba
   const P = G.us; const i = P.hand.findIndex(c => c.id === cardId);
   const c = P.hand.splice(i, 1)[0]; P.played.push(c);
   const u = unitForCard(G, 'US', c);
-  if (u && !u.tile) { u.tile = DEPLOY.US; log(G, `${uname(u)} nasazeni na pole ${DEPLOY.US}.`); }
+  if (u && !u.tile) { u.tile = deployOf('US', u); log(G, `${uname(u)} nasazeni na pole ${u.tile}.`); }
   return c;
 }
 function withdrawUS(G, cardId) {
@@ -509,26 +584,28 @@ function withdrawUS(G, cardId) {
   const c = P.hand.splice(i, 1)[0]; P.supply.push(c);
   log(G, `${cname('US', c)} stažena do zálohy.`);
 }
-
-function moveTargets(G, u) { const from = u.tile || DEPLOY.US; return NEIGH[from].filter(t => G.tiles[t].US); }
-function scoutTargets(G, u) { const from = u.tile || DEPLOY.US; return TILE_IDS.filter(t => t !== from && dist(from, t) <= 2); }
-function scoutMids(G, u, dest) { const from = u.tile || DEPLOY.US; return dist(from, dest) === 1 ? [] : NEIGH[from].filter(m => isAdj(m, dest)); }
+function moveTargets(G, u) { const from = u.tile || deployOf('US', u); return NEIGH[from].filter(t => G.tiles[t].US); }
+function scoutTargets(G, u) { const from = u.tile || deployOf('US', u); return TILE_IDS.filter(t => t !== from && dist(from, t) <= 2); }
+function scoutMids(G, u, dest) { const from = u.tile || deployOf('US', u); return dist(from, dest) === 1 ? [] : NEIGH[from].filter(m => isAdj(m, dest)); }
 
 function usDo(G, cardId, k, p) {
   p = p || {};
   const c = playUS(G, cardId);
   const u = unitForCard(G, 'US', c);
   const nm = cname('US', c);
-  if (k === 'move') { const f = u.tile; moveUnit(G, 'US', u, [p.dest], false); log(G, `${nm}: přesun ${f} → ${p.dest}.`, 'us'); }
-  else if (k === 'scout') { const f = u.tile; const fog = moveUnit(G, 'US', u, p.path, true); log(G, `${nm}: pátrání ${f} → ${p.path.join(' → ')}${fog ? `, do odhazovacího balíčku +${fog}× Válečný zmatek` : ''}.`, 'us'); }
-  else if (k === 'attack') {
+  G.lastFx = null;
+  if (k === 'rally') { u.supp = false; log(G, `${nm}: jednotka se vzpamatovala a je znovu připravena.`, 'us'); }
+  else if (k === 'move') { const f = u.tile; moveUnit(G, 'US', u, [p.dest], false); log(G, `${nm}: přesun ${f} → ${p.dest}.`, 'us'); G.lastFx = { move: true }; }
+  else if (k === 'scout') { const f = u.tile; const fog = moveUnit(G, 'US', u, p.path, true); log(G, `${nm}: pátrání ${f} → ${p.path.join(' → ')}${fog ? `, do odhazovacího balíčku +${fog}× Válečný zmatek` : ''}.`, 'us'); G.lastFx = { move: true }; }
+  else if (k === 'attack' || k === 'suppress') {
     const t = G.units.DE[p.target];
-    const r = attack(G, 'US', u, t, 1);
-    if (r.hit && t.tile && G.initiative === 'US') { t.markers++; log(G, `Na jednotku VS ${uname(t)} položen tvůj žeton kontroly – na začátku tahu VS odhodí odpovídající kartu.`); }
+    const n = c.t === 'M' ? (k === 'suppress' ? 4 : 2) : 1;
+    const r = attack(G, 'US', u, t, n, k === 'suppress');
+    if (r.hit && k === 'attack' && t.tile && G.initiative === 'US') { t.markers++; log(G, `Na jednotku VS ${uname(t)} položen tvůj žeton kontroly – na začátku tahu VS odhodí odpovídající kartu.`); }
   }
-  else if (k === 'control') { const en = unitsOn(G, 'DE', u.tile).length; doControl(G, 'US', u); log(G, `${nm}: ovládnutí pole ${u.tile}${TILES[u.tile].obj ? ` (cíl +${TILES[u.tile].obj})` : ''}${en ? ' – nepřítel tu stojí, ale pole dosud neovládal (pravidlo Posil)' : ''}.`, 'us'); }
+  else if (k === 'control') { const en = unitsOn(G, 'DE', u.tile).length; doControl(G, 'US', u); log(G, `${nm}: ovládnutí pole ${u.tile}${TILES[u.tile].obj ? ` (cíl +${TILES[u.tile].obj})` : ''}${en ? ' – nepřítel tu stojí, ale pole dosud neovládal (pravidlo Posil)' : ''}.`, 'us'); G.lastFx = { control: true }; }
   else if (k === 'recon') { const i = G.us.hand.findIndex(h => h.t === 'F'); G.us.removed.push(G.us.hand.splice(i, 1)[0]); const d = drawUS(G, 1); log(G, `${nm}: průzkum – Válečný zmatek vyřazen ze hry, dobráno ${d.map(x => cname('US', x)).join(', ') || 'nic'}.`, 'us'); }
-  else if (k === 'confuse') { G.de.fog--; G.de.discard.push(card('F')); log(G, `${nm}: zmatení nepřítele – VS dostal Válečný zmatek.`, 'us'); }
+  else if (k === 'confuse') { G.de.fog--; G.de.discard.push(card(G, 'F')); log(G, `${nm}: zmatení nepřítele – VS dostal Válečný zmatek.`, 'us'); }
   else if (k === 'bolster') { const got = []; (p.ids || []).forEach(id => { const i = G.us.supply.findIndex(s => s.id === id); if (i >= 0) { const s = G.us.supply.splice(i, 1)[0]; G.us.discard.push(s); got.push(cname('US', s)); } }); log(G, `${nm}: posily – ${got.join(', ') || 'nic'} do odhazovacího balíčku.`, 'us'); }
   else if (k === 'inspire') { const i = G.us.played.findIndex(x => x.id === p.id); const x = G.us.played.splice(i, 1)[0]; G.us.hand.push(x); log(G, `${nm}: povzbuzení – ${cname('US', x)} zpět do ruky.`, 'us'); }
   else if (k === 'follow') { const d = drawUS(G, 2); log(G, `${nm}: Za mnou! – dobráno ${d.map(x => cname('US', x)).join(', ') || 'nic'}.`, 'us'); }
@@ -536,23 +613,19 @@ function usDo(G, cardId, k, p) {
 }
 
 // ---------- tah VS ----------
-function sortActive(G) {
-  G.de.active.sort((a, b) => (INI[b.c.t] - INI[a.c.t]) || (a.order - b.order));
-}
-let ORDER = 0;
+function sortActive(G) { G.de.active.sort((a, b) => (INI[b.c.t] - INI[a.c.t]) || (a.order - b.order)); }
 function prepDE(G) {
   const D = G.de;
   D.active = [];
-  const add = (c, src) => { D.active.push({ c, order: ORDER++, inspired: false, done: false, src }); };
+  const add = (c, src) => { D.active.push({ c, order: G.ord++, inspired: false, done: false, src }); };
   if (D.bid) { add(D.bid, 'bid'); D.bid = null; }
   const n = G.difficulty === 'hard' ? 4 : 3;
   for (let i = 0; i < n; i++) { const c = drawDE(G); if (c) add(c); }
   D.facedown.forEach(c => add(c, 'recon')); D.facedown = [];
   sortActive(G);
-  log(G, 'Aktivní zóna VS: ' + D.active.map(a => `${cname('DE', a.c)} (${INI[a.c.t]})`).join(', ') + '.');
-  // žetony kontroly na jednotkách VS
+  log(G, 'Aktivní zóna VS: ' + D.active.map(a => `${cname('DE', a.c)} (${INI[a.c.t]})`).join(', ') + '.', 'deprep');
   if (G.initiative !== 'DE') {
-    onBoard(G, 'DE').concat(Object.values(G.units.DE).filter(u => !u.tile)).forEach(u => {
+    Object.values(G.units.DE).forEach(u => {
       for (let m = 0; m < u.markers; m++) {
         const i = D.active.findIndex(a => !a.done && a.c.t === u.t && a.c.sq === u.sq);
         if (i >= 0) { const a = D.active.splice(i, 1)[0]; D.discard.push(a.c); log(G, `Žeton kontroly na ${uname(u)}: VS odhazuje kartu ${cname('DE', a.c)}.`); }
@@ -565,157 +638,185 @@ function prepDE(G) {
 }
 
 function pick(G, arr, keys) {
-  // keys: funkce vracející číslo, větší je lepší; nakonec náhodně
   if (!arr.length) return null;
   let best = arr;
-  for (const k of keys) {
-    const m = Math.max(...best.map(k));
-    best = best.filter(x => k(x) === m);
-    if (best.length === 1) return best[0];
-  }
+  for (const k of keys) { const m = Math.max(...best.map(k)); best = best.filter(x => k(x) === m); if (best.length === 1) return best[0]; }
   return best[Math.floor(G.rng() * best.length)];
 }
-function threatened(G, t) {
-  return TILES[t].obj > 0 && G.tiles[t].DE === 'c' && !unitsOn(G, 'DE', t).length && unitsOn(G, 'US', t).some(u => u.t === 'R');
-}
+function threatened(G, t) { return TILES[t].obj > 0 && G.tiles[t].DE === 'c' && !unitsOn(G, 'DE', t).length && unitsOn(G, 'US', t).some(u => u.t === 'R'); }
 function enemiesOn(G, t) { return unitsOn(G, 'US', t).length; }
 function nearestEnemyDist(G, t) { const e = onBoard(G, 'US'); return e.length ? Math.min(...e.map(u => dist(t, u.tile))) : 99; }
 function nearestEnemyRifleDist(G, t) { const e = onBoard(G, 'US').filter(u => u.t === 'R'); return e.length ? Math.min(...e.map(u => dist(t, u.tile))) : 99; }
-
 function deTarget(G, attacker, pool) {
   const list = pool || onBoard(G, 'US');
   if (!list.length) return null;
-  return pick(G, list, [u => -totalDef(G, u, attacker.tile), u => danger(u)]);
+  return pick(G, list, [u => -totalDef(G, u, attacker.tile), u => DANGER[u.t]]);
 }
-
-function deAttack(G, u, pool) {
-  const t = deTarget(G, u, pool);
-  if (!t) return false;
-  attack(G, 'DE', u, t, 1);
-  return true;
-}
-
+function deAttack(G, u, pool, n) { const t = deTarget(G, u, pool); if (!t) return false; attack(G, 'DE', u, t, n || 1); return true; }
 function bolsterDE(G, sq) {
   const D = G.de;
   let deck = sq ? D.bolster[sq] : null;
-  if (!deck || !deck.length) {
-    const others = ['A', 'B'].filter(k => D.bolster[k].length);
-    if (!others.length) return null;
-    deck = D.bolster[others[Math.floor(G.rng() * others.length)]];
-  }
+  if (!deck || !deck.length) { const o = ['A', 'B'].filter(k => D.bolster[k].length); if (!o.length) return null; deck = D.bolster[o[Math.floor(G.rng() * o.length)]]; }
   const c = deck.pop(); D.discard.push(c); return c;
 }
-
 function insertActive(G, c, curIdx) {
   const D = G.de;
-  const e = { c, order: ORDER++, inspired: false, done: false, src: 'follow' };
+  const e = { c, order: G.ord++, inspired: false, done: false, src: 'follow' };
   let pos = D.active.findIndex((a, i) => i > curIdx && INI[a.c.t] < INI[c.t]);
   if (pos < 0) pos = D.active.length;
-  // nikdy před právě vyhodnocovanou kartu
   if (pos <= curIdx) pos = curIdx + 1;
-  // karty se stejnou hodnotou: vložit za ně
   D.active.splice(pos, 0, e);
 }
+function deMoveAdj(G, u, cands, keys, why) {
+  const dest = pick(G, cands, keys); if (!dest) return null;
+  const from = u.tile; moveUnit(G, 'DE', u, [dest], false);
+  return `přesun ${from} → ${dest}${why ? ` [${why}]` : ''}.`;
+}
+function deScoutTo(G, u, dest, why) {
+  const from = u.tile; let path = [dest];
+  if (dist(from, dest) === 2) {
+    const mids = NEIGH[from].filter(m => isAdj(m, dest));
+    const mid = pick(G, mids, [t => G.tiles[t].DE ? 1 : 0, t => enemiesOn(G, t) ? 1 : 0, t => G.tiles[t].US ? 1 : 0, t => -nearestEnemyRifleDist(G, t), t => TILES[t].cover]);
+    path = [mid, dest];
+  }
+  const fog = moveUnit(G, 'DE', u, path, true);
+  return `${fog ? 'Pátrání' : 'Přesun'} ${from} → ${path.join(' → ')}${why ? ` [${why}]` : ''}${fog ? `, +${fog}× Válečný zmatek` : ''}.`;
+}
+function scoutRecon(G) {
+  const D = G.de;
+  const fi = D.active.findIndex(a => a.c.t === 'F' && !a.done);
+  if (fi < 0) return null;
+  const f = D.active.splice(fi, 1)[0]; D.removed.push(f.c);
+  const c = drawDE(G); if (c) D.facedown.push(c);
+  return { sec: 'I', msg: 'Průzkum: vyřadil Válečný zmatek a dobral kartu lícem dolů (vyhodnotí se příští tah).' };
+}
+function scoutRoll(G, u) {
+  const r = Math.floor(G.rng() * 10) || 10;
+  if (r <= 6 && G.us.fog > 0) { G.us.fog--; G.us.discard.push(card(G, 'F')); return { sec: 'IV', msg: `hod ${r}: Zmatení nepřítele – do tvého odhazovacího balíčku přibyl Válečný zmatek.` }; }
+  if (deAttack(G, u)) return { sec: 'IV', msg: `hod ${r}: útok.` };
+  return null;
+}
 
-// Karty algoritmu: vrací text vyhodnocení (sekce), nebo null, není-li relevantní
+// Karty algoritmu VS: vrací {sec, msg} nebo null (žádná relevantní sekce)
 const ALGO = {
-  // N 8A – STŘELCI (originál, scénáře 1,3,7–9,12)
-  R(G, u) {
-    // I Ovládnutí (VS jen pokud tím ovládne strat. cíl)
+  // N 8A – STŘELCI (originál, scénáře 1, 3, 7–9, 12)
+  R_N8A(G, u) {
     if (TILES[u.tile].obj > 0 && G.tiles[u.tile].DE !== 'c' && canControl(G, 'DE', u)) {
-      const en = enemiesOn(G, u.tile); doControl(G, 'DE', u); return { sec: 'I', msg: `ovládl strategický cíl ${u.tile} (+${TILES[u.tile].obj})${en ? ' – stojí tu tvá jednotka, ale pole jsi dosud neovládal (pravidlo Posil)' : ''}.` };
+      const en = enemiesOn(G, u.tile); doControl(G, 'DE', u);
+      return { sec: 'I', msg: `ovládl strategický cíl ${u.tile} (+${TILES[u.tile].obj})${en ? ' – stojí tu tvá jednotka, ale pole jsi dosud neovládal (pravidlo Posil)' : ''}.`, fx: 'control' };
     }
-    // II Na poli, které někdo ovládá a je obsazené nepřítelem: Útok 1
     const T = G.tiles[u.tile];
-    if ((T.DE === 'c' || T.US === 'c') && enemiesOn(G, u.tile)) {
-      deAttack(G, u, unitsOn(G, 'US', u.tile)); return { sec: 'II', msg: 'útočí na nepřítele na svém poli.' };
-    }
-    // III Na neohroženém poli: přesun na sousední propátrané pole
+    if ((T.DE === 'c' || T.US === 'c') && enemiesOn(G, u.tile)) { deAttack(G, u, unitsOn(G, 'US', u.tile)); return { sec: 'II', msg: 'útočí na nepřítele na svém poli.' }; }
     if (!threatened(G, u.tile)) {
       const cand = NEIGH[u.tile].filter(t => G.tiles[t].DE);
-      let dest = null, why = '';
       const A = cand.filter(t => threatened(G, t));
-      if (A.length) { dest = pick(G, A, [t => TILES[t].obj, t => TILES[t].cover, t => -enemiesOn(G, t)]); why = 'A (ohrožený cíl)'; }
-      if (!dest) {
-        const B = cand.filter(t => TILES[t].obj > 0 && G.tiles[t].DE !== 'c');
-        if (B.length) { dest = pick(G, B, [t => unitsOn(G, 'US', t).some(x => x.t === 'R') ? 0 : 1, t => TILES[t].obj, t => -enemiesOn(G, t), t => -TILES[t].cover]); why = 'B (neovládaný cíl)'; }
+      if (A.length) return { sec: 'III', msg: deMoveAdj(G, u, A, [t => TILES[t].obj, t => TILES[t].cover, t => -enemiesOn(G, t)], 'A – ohrožený cíl'), fx: 'move' };
+      const B = cand.filter(t => TILES[t].obj > 0 && G.tiles[t].DE !== 'c');
+      if (B.length) return { sec: 'III', msg: deMoveAdj(G, u, B, [t => unitsOn(G, 'US', t).some(x => x.t === 'R') ? 0 : 1, t => TILES[t].obj, t => -enemiesOn(G, t), t => -TILES[t].cover], 'B – neovládaný cíl'), fx: 'move' };
+      let targets = TILE_IDS.filter(t => threatened(G, t));
+      if (!targets.length) targets = TILE_IDS.filter(t => TILES[t].obj > 0 && G.tiles[t].DE !== 'c');
+      if (targets.length) {
+        const dmin = t => Math.min(...targets.map(x => dist(t, x)));
+        const closer = cand.filter(t => dmin(t) < dmin(u.tile));
+        if (closer.length) return { sec: 'III', msg: deMoveAdj(G, u, closer, [t => -dmin(t), t => nearestEnemyDist(G, t), t => TILES[t].cover], 'C – blíž k cíli'), fx: 'move' };
       }
-      if (!dest) {
-        let targets = TILE_IDS.filter(t => threatened(G, t));
-        if (!targets.length) targets = TILE_IDS.filter(t => TILES[t].obj > 0 && G.tiles[t].DE !== 'c');
-        if (targets.length) {
-          const dNow = Math.min(...targets.map(t => dist(u.tile, t)));
-          const closer = cand.filter(t => Math.min(...targets.map(x => dist(t, x))) < dNow);
-          if (closer.length) { dest = pick(G, closer, [t => -Math.min(...targets.map(x => dist(t, x))), t => nearestEnemyDist(G, t), t => TILES[t].cover]); why = 'C (blíž k cíli)'; }
-        }
-      }
-      if (dest) { const from = u.tile; moveUnit(G, 'DE', u, [dest], false); return { sec: 'III', msg: `přesun ${from} → ${dest} [${why}].` }; }
     }
-    // IV Útok 1
     if (deAttack(G, u)) return { sec: 'IV', msg: 'útok.' };
     return null;
   },
+  // vlastní – STŘELCI ve scénáři 2 (Němci brání a chtějí potlačit Američany)
+  R_S2(G, u) {
+    if (TILES[u.tile].obj > 0 && G.tiles[u.tile].DE !== 'c' && canControl(G, 'DE', u)) { doControl(G, 'DE', u); return { sec: 'I', msg: `ovládl cíl ${u.tile} a brání ho.`, fx: 'control' }; }
+    if (enemiesOn(G, u.tile)) { deAttack(G, u, unitsOn(G, 'US', u.tile)); return { sec: 'II', msg: 'útočí na nepřítele na svém poli.' }; }
+    const holding = TILES[u.tile].obj > 0 && G.tiles[u.tile].DE === 'c' && unitsOn(G, 'DE', u.tile).length === 1;
+    if (!holding) {
+      const cand = NEIGH[u.tile].filter(t => G.tiles[t].DE);
+      const A = cand.filter(t => TILES[t].obj > 0 && G.tiles[t].DE !== 'c' && !unitsOn(G, 'DE', t).length);
+      if (A.length) return { sec: 'III', msg: deMoveAdj(G, u, A, [t => TILES[t].obj, t => TILES[t].cover], 'A – cíl k obsazení'), fx: 'move' };
+      const now = nearestEnemyRifleDist(G, u.tile);
+      const B = cand.filter(t => nearestEnemyRifleDist(G, t) < now && nearestEnemyRifleDist(G, t) >= 1);
+      if (B.length && now > 2) return { sec: 'III', msg: deMoveAdj(G, u, B, [t => TILES[t].cover, t => -nearestEnemyRifleDist(G, t)], 'B – blíž k tvým střelcům'), fx: 'move' };
+    }
+    if (deAttack(G, u, null)) return { sec: 'IV', msg: 'útok.' };
+    return null;
+  },
   // N 14B – PÁTRAČI (originál, Německo, scénář 1)
-  S(G, u, idx) {
-    const D = G.de;
-    // I Válečný zmatek v aktivní zóně: Průzkum
-    const fi = D.active.findIndex((a, i) => a.c.t === 'F' && !a.done);
-    if (fi >= 0) {
-      const f = D.active.splice(fi, 1)[0]; D.removed.push(f.c);
-      if (fi < idx) G.deIdx--; // posun indexu
-      const c = drawDE(G); if (c) D.facedown.push(c);
-      return { sec: 'I', msg: 'Průzkum: vyřadil Válečný zmatek a dobral kartu lícem dolů (vyhodnotí se příští tah).' };
-    }
-    // II Na neohroženém poli: zvolit pole do vzdálenosti 2
+  S_N14B(G, u) {
+    const r = scoutRecon(G); if (r) return r;
     if (!threatened(G, u.tile)) {
-      const inRange = TILE_IDS.filter(t => t !== u.tile && dist(u.tile, t) <= 2);
-      let dest = null, why = '';
-      const A = inRange.filter(t => threatened(G, t));
-      if (A.length) { dest = pick(G, A, [t => TILES[t].obj, t => TILES[t].cover]); why = 'A (ohrožený cíl)'; }
-      if (!dest) {
-        const B = inRange.filter(t => TILES[t].obj > 0 && !G.tiles[t].DE && G.tiles[t].US !== 'c');
-        if (B.length) { dest = pick(G, B, [t => TILES[t].obj, t => TILES[t].cover]); why = 'B (nepropátraný cíl)'; }
-      }
-      if (!dest && !G.tiles['6A'].DE) {
-        const dNow = dist(u.tile, '6A');
-        const C = inRange.filter(t => dist(t, '6A') < dNow);
-        if (C.length) { dest = pick(G, C, [t => -dist(t, '6A'), t => TILES[t].obj, t => TILES[t].cover]); why = 'C (směr 6A)'; }
-      }
-      if (dest) {
-        const from = u.tile; let path = [dest];
-        if (dist(from, dest) === 2) {
-          const mids = NEIGH[from].filter(m => isAdj(m, dest));
-          const mid = pick(G, mids, [t => G.tiles[t].DE ? 1 : 0, t => enemiesOn(G, t) ? 1 : 0, t => G.tiles[t].US ? 1 : 0, t => -nearestEnemyRifleDist(G, t), t => TILES[t].cover]);
-          path = [mid, dest];
-        }
-        const fog = moveUnit(G, 'DE', u, path, true);
-        return { sec: 'II', msg: `${fog ? 'Pátrání' : 'Přesun'} ${from} → ${path.join(' → ')} [${why}]${fog ? `, +${fog}× Válečný zmatek` : ''}.` };
+      const inR = TILE_IDS.filter(t => t !== u.tile && dist(u.tile, t) <= 2);
+      const A = inR.filter(t => threatened(G, t));
+      if (A.length) return { sec: 'II', msg: deScoutTo(G, u, pick(G, A, [t => TILES[t].obj, t => TILES[t].cover]), 'A – ohrožený cíl'), fx: 'move' };
+      const B = inR.filter(t => TILES[t].obj > 0 && !G.tiles[t].DE && G.tiles[t].US !== 'c');
+      if (B.length) return { sec: 'II', msg: deScoutTo(G, u, pick(G, B, [t => TILES[t].obj, t => TILES[t].cover]), 'B – nepropátraný cíl'), fx: 'move' };
+      const tg = SC.scoutTarget;
+      if (tg && !G.tiles[tg].DE) {
+        const C = inR.filter(t => dist(t, tg) < dist(u.tile, tg));
+        if (C.length) return { sec: 'II', msg: deScoutTo(G, u, pick(G, C, [t => -dist(t, tg), t => TILES[t].obj, t => TILES[t].cover]), 'C – směr ' + tg), fx: 'move' };
       }
     }
-    // III Na poli obsazeném nepřítelem: Útok 1
     if (enemiesOn(G, u.tile)) { deAttack(G, u, unitsOn(G, 'US', u.tile)); return { sec: 'III', msg: 'útok na nepřítele na svém poli.' }; }
-    // IV Hod
-    const r = Math.floor(G.rng() * 10) || 10;
-    if (r <= 6 && G.us.fog > 0) { G.us.fog--; G.us.discard.push(card('F')); return { sec: 'IV', msg: `hod ${r}: Zmatení nepřítele – do tvého odhazovacího balíčku přibyl Válečný zmatek.` }; }
-    if (r >= 7 || G.us.fog === 0) { if (deAttack(G, u)) return { sec: 'IV', msg: `hod ${r}: útok.` }; }
+    return scoutRoll(G, u);
+  },
+  // vlastní – PÁTRAČI obecně (scénář 3): jako N 14B, cíl C = nejbližší cíl, který VS neovládá
+  S_GEN(G, u) {
+    const r = scoutRecon(G); if (r) return r;
+    if (!threatened(G, u.tile)) {
+      const inR = TILE_IDS.filter(t => t !== u.tile && dist(u.tile, t) <= 2);
+      const A = inR.filter(t => threatened(G, t));
+      if (A.length) return { sec: 'II', msg: deScoutTo(G, u, pick(G, A, [t => TILES[t].obj, t => TILES[t].cover]), 'A – ohrožený cíl'), fx: 'move' };
+      const B = inR.filter(t => TILES[t].obj > 0 && !G.tiles[t].DE && G.tiles[t].US !== 'c');
+      if (B.length) return { sec: 'II', msg: deScoutTo(G, u, pick(G, B, [t => TILES[t].obj, t => TILES[t].cover]), 'B – nepropátraný cíl'), fx: 'move' };
+      const goals = TILE_IDS.filter(t => TILES[t].obj > 0 && G.tiles[t].DE !== 'c');
+      if (goals.length) {
+        const dmin = t => Math.min(...goals.map(x => dist(t, x)));
+        const C = inR.filter(t => dmin(t) < dmin(u.tile));
+        if (C.length) return { sec: 'II', msg: deScoutTo(G, u, pick(G, C, [t => -dmin(t), t => TILES[t].obj, t => TILES[t].cover]), 'C – blíž k cíli'), fx: 'move' };
+      }
+    }
+    if (enemiesOn(G, u.tile)) { deAttack(G, u, unitsOn(G, 'US', u.tile)); return { sec: 'III', msg: 'útok na nepřítele na svém poli.' }; }
+    return scoutRoll(G, u);
+  },
+  // vlastní – PÁTRAČI ve scénáři 2
+  S_S2(G, u) {
+    const r = scoutRecon(G); if (r) return r;
+    const inR = TILE_IDS.filter(t => t !== u.tile && dist(u.tile, t) <= 2);
+    const A = inR.filter(t => TILES[t].obj > 0 && !G.tiles[t].DE);
+    if (A.length) return { sec: 'II', msg: deScoutTo(G, u, pick(G, A, [t => TILES[t].obj, t => TILES[t].cover]), 'cíl k propátrání'), fx: 'move' };
+    if (enemiesOn(G, u.tile)) { deAttack(G, u, unitsOn(G, 'US', u.tile)); return { sec: 'III', msg: 'útok na nepřítele na svém poli.' }; }
+    return scoutRoll(G, u);
+  },
+  // vlastní – KULOMETČÍCI
+  M_OWN(G, u) {
+    if (enemiesOn(G, u.tile)) { deAttack(G, u, unitsOn(G, 'US', u.tile), 2); return { sec: 'I', msg: 'útok 2 na nepřítele na svém poli.' }; }
+    const risky = onBoard(G, 'US').filter(e => e.t === 'R' && !e.supp && TILES[e.tile].obj > 0 && G.tiles[e.tile].US !== 'c');
+    if (risky.length) {
+      const t = pick(G, risky, [e => -totalDef(G, e, u.tile), e => TILES[e.tile].obj]);
+      attack(G, 'DE', u, t, 4, true); return { sec: 'II', msg: `krycí palba 4 na ${uname(t)} na cíli ${t.tile}.`, fx: 'supp' };
+    }
+    const weak = onBoard(G, 'US').filter(e => totalDef(G, e, u.tile) <= 6);
+    if (weak.length) { deAttack(G, u, weak, 2); return { sec: 'III', msg: 'útok 2 na slabě krytou jednotku.' }; }
+    if (!threatened(G, u.tile)) {
+      const now = nearestEnemyRifleDist(G, u.tile);
+      const cand = NEIGH[u.tile].filter(t => G.tiles[t].DE && nearestEnemyRifleDist(G, t) < now);
+      if (cand.length && now > 2) return { sec: 'IV', msg: deMoveAdj(G, u, cand, [t => TILES[t].cover], 'blíž k tvým střelcům'), fx: 'move' };
+    }
+    if (deAttack(G, u, null, 2)) return { sec: 'IV', msg: 'útok 2.' };
     return null;
   },
   // N 6A – VELITEL DRUŽSTVA (originál, scénáře 1–12)
-  SL(G, c, idx) {
+  SL_N6A(G, c, idx) {
     const D = G.de;
-    const later = D.active.filter((a, i) => i > idx && !a.done && a.c.sq === c.sq && (a.c.t === 'R' || a.c.t === 'S'));
-    if (later.length) {
-      later.slice(0, 2).forEach(a => { a.inspired = true; });
-      return { sec: 'I', msg: `Povzbuzení: ${later.slice(0, 2).map(a => cname('DE', a.c)).join(' a ')} se vyhodnotí dvakrát.` };
-    }
+    const later = D.active.filter((a, i) => i > idx && !a.done && a.c.sq === c.sq && DEF[a.c.t]);
+    if (later.length) { later.slice(0, 2).forEach(a => { a.inspired = true; }); return { sec: 'I', msg: `Povzbuzení: ${later.slice(0, 2).map(a => cname('DE', a.c)).join(' a ')} se vyhodnotí dvakrát.` }; }
     const got = [bolsterDE(G, c.sq), bolsterDE(G, c.sq)].filter(Boolean);
     if (got.length) return { sec: 'II', msg: `Posily ${c.sq}: do odhazovacího balíčku VS přibylo ${got.map(x => cname('DE', x)).join(', ')}.` };
     return null;
   },
-  // Vlastní návrh – FELDVÉBL (karta ze sólové knihy chybí)
-  SGT(G, c, idx) {
+  // vlastní – FELDVÉBL
+  SGT_OWN(G, c, idx) {
     const D = G.de;
-    const unitCards = D.active.filter((a, i) => i > idx && !a.done && (a.c.t === 'R' || a.c.t === 'S')).length;
+    const unitCards = D.active.filter((a, i) => i > idx && !a.done && DEF[a.c.t]).length;
     if (unitCards < 2 && (D.deck.length + D.discard.length) > 0) {
       const drawn = [];
       for (let k = 0; k < 2; k++) { const nc = drawDE(G); if (nc) { insertActive(G, nc, idx); drawn.push(nc); } }
@@ -726,32 +827,42 @@ const ALGO = {
     return null;
   }
 };
+const ALGO_TEXT = {
+  R_N8A: { code: 'N 8A · originál', name: 'STŘELCI', sec: ['Ovládnutí (jen když tím ovládne strategický cíl).', '<u>Na poli, které někdo ovládá a je obsazené nepřítelem:</u> Útok 1.', '<u>Na neohroženém poli:</u> sousední propátrané pole – A) ohrožený cíl, B) neovládaný cíl, C) blíž k nim. Přesun.', 'Útok 1.'] },
+  R_S2: { code: 'vlastní návrh · scénář 2', name: 'STŘELCI', sec: ['<u>Na cíli, který VS neovládá:</u> Ovládnutí.', '<u>Na poli obsazeném nepřítelem:</u> Útok 1.', '<u>Pokud sám nebrání ovládaný cíl:</u> přesun na sousední propátrané pole – A) cíl bez jednotky VS, B) blíž k tvým střelcům (když jsou dál než 2).', 'Útok 1.'] },
+  S_N14B: { code: 'N 14B · originál', name: 'PÁTRAČI', sec: ['<u>Válečný zmatek v aktivní zóně:</u> Průzkum.', '<u>Na neohroženém poli:</u> pole do vzdálenosti 2 – A) ohrožený cíl, B) nepropátraný a tebou neovládaný cíl, C) blíž k 6A, je-li nepropátraný. Pátrání.', '<u>Na poli obsazeném nepřítelem:</u> Útok 1.', 'Hod: 1–6 Zmatení nepřítele, 7–10 Útok 1.'] },
+  S_GEN: { code: 'vlastní návrh · podle N 14B', name: 'PÁTRAČI', sec: ['<u>Válečný zmatek v aktivní zóně:</u> Průzkum.', '<u>Na neohroženém poli:</u> pole do vzdálenosti 2 – A) ohrožený cíl, B) nepropátraný a tebou neovládaný cíl, C) blíž k cíli, který VS neovládá. Pátrání.', '<u>Na poli obsazeném nepřítelem:</u> Útok 1.', 'Hod: 1–6 Zmatení nepřítele, 7–10 Útok 1.'] },
+  S_S2: { code: 'vlastní návrh · scénář 2', name: 'PÁTRAČI', sec: ['<u>Válečný zmatek v aktivní zóně:</u> Průzkum.', 'Nepropátraný cíl do vzdálenosti 2: Pátrání.', '<u>Na poli obsazeném nepřítelem:</u> Útok 1.', 'Hod: 1–6 Zmatení nepřítele, 7–10 Útok 1.'] },
+  M_OWN: { code: 'vlastní návrh', name: 'KULOMETČÍCI', sec: ['<u>Na poli obsazeném nepřítelem:</u> Útok 2.', '<u>Tví připravení střelci stojí na cíli, který neovládáš:</u> Krycí palba 4.', '<u>Nepřítel s celkovou obranou ≤ 6:</u> Útok 2.', '<u>Na neohroženém poli, tví střelci dál než 2:</u> přesun blíž k nim [kryt]. Jinak Útok 2.'] },
+  SL_N6A: { code: 'N 6A · originál', name: 'VELITEL DRUŽSTVA', sec: ['<u>Odpovídající karta je v aktivní zóně:</u> Povzbuzení až 2 následujících karet družstva (vyhodnotí se dvakrát).', 'Posily družstva, posily družstva.'] },
+  SGT_OWN: { code: 'vlastní návrh', name: 'FELDVÉBL', sec: ['<u>V aktivní zóně jsou za ním méně než 2 karty jednotek:</u> Za mnou! 2.', 'Posily 3 (balíček A, B, náhodný).'] }
+};
 
 function stepDE(G) {
-  // vyhodnotí jednu kartu VS; vrací false, když je tah VS u konce
   const D = G.de;
   if (G.over) return false;
   while (G.deIdx < D.active.length && D.active[G.deIdx].done) G.deIdx++;
   if (G.deIdx >= D.active.length) { finishDE(G); return false; }
-  const idx = G.deIdx; const a = D.active[idx]; const c = a.c;
-  G.deCurrent = a.order;
+  const a = D.active[G.deIdx]; const c = a.c;
+  G.deCurrent = a.order; G.lastFx = null; G.deFx = null;
   const times = a.inspired ? 2 : 1;
   for (let k = 0; k < times; k++) {
     if (G.over) break;
     let res = null;
     const label = `VS ${cname('DE', c)}${k ? ' (podruhé)' : ''}`;
-    if (c.t === 'F') { log(G, `${label}: bez akce.`); break; }
-    if (c.t === 'R' || c.t === 'S') {
+    if (c.t === 'F') { log(G, `${label}: bez akce.`, 'de'); break; }
+    if (DEF[c.t]) {
       const u = G.units.DE[c.t + c.sq];
-      if (!u.tile) { u.tile = DEPLOY.DE; log(G, `VS nasazuje ${uname(u)} na ${DEPLOY.DE}.`); }
-      res = ALGO[c.t](G, u, G.deIdx);
-    } else res = ALGO[c.t](G, c, G.deIdx);
-    if (res) log(G, `${label} – sekce ${res.sec}: ${res.msg}`, 'de');
+      if (!u.tile) { u.tile = deployOf('DE', u); log(G, `VS nasazuje ${uname(u)} na ${u.tile}.`, 'de'); }
+      if (u.supp) { u.supp = false; log(G, `${label}: jednotka se vzpamatovala z krycí palby (bez další akce).`, 'de'); break; }
+      res = ALGO[SC.algo[c.t]](G, u, G.deIdx);
+    } else res = ALGO[SC.algo[c.t]](G, c, G.deIdx);
+    if (res) { log(G, `${label} – sekce ${res.sec}: ${res.msg}`, 'de'); if (res.fx) G.deFx = res.fx; }
     else log(G, `${label}: žádná relevantní sekce, bez akce.`, 'de');
     checkEnd(G);
   }
   const j = D.active.findIndex(x => x.order === a.order);
-  if (j >= 0) { D.active[j].done = true; }
+  if (j >= 0) D.active[j].done = true;
   G.deIdx = (j >= 0 ? j : G.deIdx) + 1;
   if (G.over) return false;
   if (G.deIdx >= D.active.length) { finishDE(G); return false; }
@@ -760,13 +871,12 @@ function stepDE(G) {
 function finishDE(G) {
   const D = G.de;
   D.active.forEach(a => D.discard.push(a.c));
-  D.active = [];
-  G.deCurrent = null;
+  D.active = []; G.deCurrent = null;
   log(G, 'Konec tahu VS.');
   afterHalf(G);
 }
 
-if (typeof module !== 'undefined') module.exports = { usDo, moveTargets, scoutTargets, scoutMids, unitForCard, TILES, TILE_IDS, NEIGH, dist, newGame, startRound, bid, usActions, playUS, withdrawUS, endUSTurn, prepDE, stepDE, attack, moveUnit, doControl, canControl, drawUS, objScore, onBoard, unitsOn, checkEnd, hitChance, totalDef, cname, uname, INI, DEPLOY, card, isAdj, shuffle };
+if (typeof module !== 'undefined') module.exports = { SCEN, TILE_INFO, get TILES() { return TILES; }, get TILE_IDS() { return TILE_IDS; }, get SC() { return SC; }, setScenario, restoreGame, usDo, moveTargets, scoutTargets, scoutMids, unitForCard, dist, newGame, startRound, bid, usActions, playUS, withdrawUS, endUSTurn, prepDE, stepDE, attack, moveUnit, doControl, canControl, drawUS, objScore, onBoard, unitsOn, checkEnd, hitChance, totalDef, cname, uname, INI, DEF, deployOf, card, isAdj, shuffle, ALGO_TEXT };
 
 // ======================= KRESBY MAPY A JEDNOTEK =======================
 const ARTGEN = (() => {
@@ -847,7 +957,54 @@ const ARTGEN = (() => {
   function grass(R, base, n) { return `<rect width="200" height="200" fill="${base}"/>` + patches(R, 6, shade(base, -0.12), 0.45) + patches(R, 4, shade(base, 0.1), 0.4) + speckle(R, n || 160, [shade(base, -0.2), shade(base, 0.15), shade(base, -0.08)]); }
   function orchard(R, x, y, cols, rows, gap) { let s = ''; for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) s += tree(R, x + i * gap + (R() - 0.5) * 3, y + j * gap + (R() - 0.5) * 3, 6.5 + R() * 1.5, ['#3a5a2a', '#4f7434', '#6b9145', '#8db35a']); return s; }
 
+  function river(d, w) { return `<path d="${d}" stroke="#7d8a52" stroke-width="${w + 12}" fill="none" stroke-linecap="round"/><path d="${d}" stroke="#4f7f8c" stroke-width="${w}" fill="none" stroke-linecap="round"/><path d="${d}" stroke="#6f9fab" stroke-width="${w * 0.45}" fill="none" stroke-linecap="round" stroke-dasharray="14 10"/><path d="${d}" stroke="#a7cdd4" stroke-width="1.2" fill="none" stroke-dasharray="3 12" opacity=".8"/>`; }
+  function reeds(R, cx, cy, n) { let s = ''; for (let i = 0; i < n; i++) { const x = cx + (R() - 0.5) * 16, y = cy + (R() - 0.5) * 8; s += `<path d="M${f(x)} ${f(y)} l${f((R() - 0.5) * 3)} -6" stroke="#5f7a3a" stroke-width="1.2"/>`; } return s; }
+  function church(R, x, y) {
+    return `<rect x="${x + 5}" y="${y + 6}" width="62" height="24" fill="#1b1a14" opacity=".3"/><rect x="${x + 24}" y="${y - 16}" width="26" height="70" fill="#1b1a14" opacity=".3"/>` +
+      `<rect x="${x}" y="${y}" width="62" height="24" fill="#6b6f78"/><rect x="${x}" y="${y + 12}" width="62" height="12" fill="#555a63"/><path d="M${x} ${y + 12}h62" stroke="#8a8f99" stroke-width="1.5"/>` +
+      `<rect x="${x + 19}" y="${y - 22}" width="24" height="68" fill="#6b6f78"/><rect x="${x + 31}" y="${y - 22}" width="12" height="68" fill="#555a63"/><path d="M${x + 31} ${y - 22}v68" stroke="#8a8f99" stroke-width="1.5"/>` +
+      `<rect x="${x + 22}" y="${y - 8}" width="18" height="18" fill="#7e838c"/><polygon points="${x + 31},${y - 6} ${x + 38},${y + 1} ${x + 31},${y + 8} ${x + 24},${y + 1}" fill="#4a4e56"/>`;
+  }
+  function bridge(x1, y1, x2, y2) { return `<path d="M${x1} ${y1} L${x2} ${y2}" stroke="#1b1a14" stroke-width="20" opacity=".3" transform="translate(3 4)"/><path d="M${x1} ${y1} L${x2} ${y2}" stroke="#8c8478" stroke-width="18"/><path d="M${x1} ${y1} L${x2} ${y2}" stroke="#b3ab9c" stroke-width="12"/><path d="M${x1} ${y1} L${x2} ${y2}" stroke="#6b655a" stroke-width="2" stroke-dasharray="6 4"/>`; }
+  function woods(R, base, n, path) {
+    let s = `<rect width="200" height="200" fill="${base}"/>` + speckle(R, 120, ['#3a5528', '#55743a']);
+    if (path) s += track(path);
+    const pts = []; for (let i = 0; i < n; i++) pts.push([R() * 210 - 5, R() * 210 - 5]);
+    pts.sort((a, b) => a[1] - b[1]).forEach(([x, y]) => { s += tree(R, x, y, 11 + R() * 9, R() < 0.3 ? ['#24391b', '#33502a', '#4a6b35', '#6c8f48'] : undefined); });
+    return s;
+  }
   const TILEART = {
+    '1A': R => grass(R, '#a3b16c') +
+      field(R, '0,0 120,0 120,110 0,110', '#a9bb6a', '#94a858', 70, 6) +
+      field(R, '126,0 200,0 200,110 126,110', '#c9b472', '#b79f5f', 0, 5) +
+      hedge(R, 0, 114, 200, 114, { trees: 2 }) + hedge(R, 123, 0, 123, 112) + tree(R, 40, 160, 13) + tree(R, 150, 165, 11) + fence('M60 200 Q90 150 200 140'),
+    '1B': R => grass(R, '#a7b06e') +
+      road('M0 150 Q100 120 200 150', 11) + road('M100 0 L100 130', 9) +
+      `<polygon points="40,30 160,30 160,118 40,118" fill="#9a9a8c"/>` + speckle(R, 40, ['#8a8a7c', '#b0b0a2'], 40, 30, 120, 88) +
+      wall('M36 26 H164 V122 H36 Z') + church(R, 60, 62) +
+      tree(R, 25, 25, 11) + tree(R, 178, 30, 12) + tree(R, 30, 180, 12) + tree(R, 170, 182, 13),
+    '4A': R => woods(R, '#47652f', 70, null),
+    '5A': R => grass(R, '#a5b16b') +
+      field(R, '70,0 200,0 200,200 70,200', '#c8b46f', '#b69e5b', 90, 6) +
+      house(R, 14, 70, 40, 24, '#7c7f86') + house(R, 18, 100, 26, 18, '#9b4a35') + track('M40 200 Q46 150 40 120') +
+      hedge(R, 66, 0, 66, 200, { trees: 2 }) + tree(R, 20, 30, 12),
+    '6B': R => grass(R, '#a7af6e') +
+      road('M0 100 Q100 90 200 110', 12) +
+      house(R, 14, 40, 44, 26, '#8a8580') + house(R, 66, 34, 34, 34, '#9b4a35') + house(R, 112, 44, 52, 24, '#7c5a46') +
+      house(R, 20, 126, 36, 30, '#a85b3f') + house(R, 70, 128, 50, 22, '#8a8580') + house(R, 132, 124, 30, 40, '#9b4a35') +
+      tree(R, 180, 30, 11) + tree(R, 176, 178, 12) + tree(R, 18, 182, 10) + wall('M8 168 H120'),
+    '9B': R => grass(R, '#a6ab74', 240) + patches(R, 5, '#8d9461', 0.5) + tree(R, 50, 60, 9) + tree(R, 150, 150, 10) + tree(R, 162, 140, 7) + track('M0 120 Q100 110 200 70'),
+    '10B': R => grass(R, '#ccb66e', 30) +
+      field(R, '0,0 200,0 200,200 0,200', '#d6bf73', '#c4a85d', 90, 5, speckle(R, 140, ['#e4d290', '#b99e56'])) +
+      hedge(R, 0, 4, 200, 4) + hedge(R, 4, 0, 4, 200, { trees: 1 }),
+    '13A': R => grass(R, '#a2b06c') + river('M0 120 Q60 90 110 120 T200 110', 22) + reeds(R, 60, 140, 6) + reeds(R, 150, 92, 5) + tree(R, 30, 40, 12) + tree(R, 160, 170, 10),
+    '14A': R => grass(R, '#a4b06d') + river('M0 110 Q70 150 120 120 T200 140', 22) + reeds(R, 90, 100, 6) + tree(R, 170, 40, 10) + tree(R, 50, 180, 9) + fence('M0 50 Q100 60 200 40'),
+    '15A': R => grass(R, '#9fae68') + river('M0 140 Q50 100 100 120 T200 100', 22) + tree(R, 70, 60, 13) + tree(R, 95, 70, 11) + tree(R, 120, 50, 12) + tree(R, 150, 170, 11) + reeds(R, 40, 150, 6),
+    '18A': R => grass(R, '#a3af6c') + river('M0 120 Q60 140 110 115 T200 125', 24) + road('M150 0 L60 200', 10) + bridge(118, 82, 96, 152) + reeds(R, 30, 140, 5) + tree(R, 30, 40, 11) + tree(R, 180, 170, 10),
+    '15B': R => grass(R, '#a2b16b') +
+      field(R, '8,8 192,8 192,192 8,192', '#b5c374', '#a0af61', 120, 7) +
+      hedge(R, 4, 4, 196, 4, { trees: 1 }) + hedge(R, 4, 6, 4, 196, { trees: 1 }) + hedge(R, 196, 6, 196, 196) + hedge(R, 4, 196, 150, 196) + hedge(R, 4, 100, 196, 100, { trees: 1 }),
+    '18B': R => woods(R, '#456230', 62, 'M0 60 Q80 80 120 120 T200 160'),
     '2B': R => grass(R, '#9fb06a') +
       field(R, '0,0 98,0 98,98 0,98', '#a7875a', '#8e7046', 25, 6) +
       field(R, '102,0 200,0 200,98 102,98', '#d5bd72', '#c2a75c', -65, 5) +
@@ -926,7 +1083,10 @@ const ARTGEN = (() => {
     s += `<circle cx="20" cy="19.5" r="5.6" fill="#e8cfa9"/>`;
     s += `<g fill="${C.dark}" stroke="${C.ink}" stroke-width=".9">${helmet(side, 20, 17.6, 0.82)}</g>`;
     if (t === 'R') s += `<path d="M8 37 L31 11" stroke="#6b4e2e" stroke-width="3" stroke-linecap="round"/><path d="M24 19 L32.5 9.5" stroke="#222" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="33" r="2.6" fill="#e8cfa9"/>`;
-    else s += `<path d="M11 34 L15.5 22 M29 34 L24.5 22" stroke="${C.ink}" stroke-width="3.4" stroke-linecap="round"/><rect x="13.6" y="17.6" width="5.6" height="4.6" rx="1.4" fill="#1e1e1e"/><rect x="20.8" y="17.6" width="5.6" height="4.6" rx="1.4" fill="#1e1e1e"/><path d="M19.2 19.6h1.6" stroke="#1e1e1e" stroke-width="1.6"/>`;
+    else if (t === 'S') s += `<path d="M11 34 L15.5 22 M29 34 L24.5 22" stroke="${C.ink}" stroke-width="3.4" stroke-linecap="round"/><rect x="13.6" y="17.6" width="5.6" height="4.6" rx="1.4" fill="#1e1e1e"/><rect x="20.8" y="17.6" width="5.6" height="4.6" rx="1.4" fill="#1e1e1e"/><path d="M19.2 19.6h1.6" stroke="#1e1e1e" stroke-width="1.6"/>`;
+    else if (t === 'M') s += `<rect x="4" y="30" width="26" height="4.4" rx="1.5" fill="#2a2a2a"/><path d="M30 32.2 H39" stroke="#2a2a2a" stroke-width="2.2"/><path d="M33 33 L30 40 M33 33 L36 40" stroke="#2a2a2a" stroke-width="1.4"/><rect x="9" y="33" width="6" height="5" fill="#4a4030"/><circle cx="12" cy="30" r="2.4" fill="#e8cfa9"/><circle cx="26" cy="31" r="2.4" fill="#e8cfa9"/>`;
+    else if (t === 'SGT') s += `<g fill="none" stroke="#e2b43a" stroke-width="1.6"><path d="M8.5 31 l3 2.2 l3 -2.2"/><path d="M8.5 34 l3 2.2 l3 -2.2"/><path d="M8.5 37 l3 2.2 l3 -2.2"/></g><path d="M29 36 L33 14" stroke="${C.ink}" stroke-width="3.6" stroke-linecap="round"/><circle cx="33" cy="13" r="2.6" fill="#e8cfa9"/>`;
+    else if (t === 'SL') s += `<path d="M17.5 13.5h5" stroke="#f3eedc" stroke-width="1.6"/><rect x="22" y="29" width="13" height="10" rx="1" fill="#efe3c2" stroke="#6b5a40" stroke-width=".8" transform="rotate(-12 28 34)"/><path d="M24 33h8M24 35.5h6" stroke="#6b5a40" stroke-width=".7" transform="rotate(-12 28 34)"/>`;
     return s;
   }
   function tokenSVG(side, t, sq, size) {
@@ -949,6 +1109,7 @@ const ARTGEN = (() => {
     body += `<g stroke="none" fill="${C.dark}">${helmet(side, 20, 15.5, 0.62)}</g>`;
     body += '</g>';
     if (t === 'R') body += `<path d="M10 40 L29 18" stroke="#3b2f22" stroke-width="2.4" stroke-linecap="round"/><path d="M27 20 L31 15.5" stroke="#222" stroke-width="1.5" stroke-linecap="round"/><path d="M14 31 L19 26 M26 30 L22 27" stroke="${C.bg}" stroke-width="3" stroke-linecap="round"/>`;
+    else if (t === 'M') body += `<rect x="6" y="27" width="22" height="3.6" rx="1.2" fill="#222"/><path d="M28 28.8 H36" stroke="#222" stroke-width="2"/><path d="M31 29.5 L28.5 36 M31 29.5 L33.5 36" stroke="#222" stroke-width="1.3"/><path d="M14 31 L17 28 M26 30 L23 28" stroke="${C.bg}" stroke-width="3" stroke-linecap="round"/>`;
     else body += `<path d="M15 27 L18 18 M25 27 L22 18" stroke="${C.bg}" stroke-width="3" stroke-linecap="round"/><rect x="16" y="15" width="3.6" height="3.2" rx="1" fill="#222"/><rect x="20.4" y="15" width="3.6" height="3.2" rx="1" fill="#222"/>`;
     return `<svg viewBox="0 0 40 56" width="${w}" height="${h}" aria-hidden="true">
       <ellipse cx="22" cy="51" rx="16" ry="5" fill="#000" opacity=".35"/>
@@ -957,7 +1118,39 @@ const ARTGEN = (() => {
       <text x="20" y="50.2" text-anchor="middle" font-size="7.5" font-weight="900" fill="#e2b43a" font-family="system-ui,sans-serif">${sq}</text>
     </svg>`;
   }
-  return { tileArt, tokenSVG, figureSVG };
+
+  // ---------- ilustrace na kartu (viewBox 100×62) ----------
+  function cardArt(side, t) {
+    const C = SIDE[side];
+    const sky = side === 'US' ? ['#e9dcb8', '#c9d3a4'] : ['#d9dcd6', '#b8c6c7'];
+    const id = 'ca' + side + t;
+    let s = `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient></defs>`;
+    s += `<rect width="100" height="62" fill="url(#${id})"/>`;
+    s += `<path d="M0 44 Q15 38 30 42 T60 40 T100 43 V62 H0Z" fill="${side === 'US' ? '#a3ad6a' : '#8f9f86'}"/>`;
+    s += `<g fill="${side === 'US' ? '#6f7f45' : '#5f7268'}" opacity=".9"><circle cx="8" cy="40" r="6"/><circle cx="16" cy="38" r="7"/><circle cx="84" cy="39" r="7"/><circle cx="93" cy="41" r="6"/></g>`;
+    if (t === 'F') {
+      s += `<g fill="#f4f1ea" opacity=".85"><ellipse cx="30" cy="30" rx="26" ry="10"/><ellipse cx="62" cy="24" rx="30" ry="11"/><ellipse cx="50" cy="40" rx="40" ry="10"/><ellipse cx="78" cy="38" rx="20" ry="8"/></g><g fill="none" stroke="#9a948a" stroke-width="1.4" opacity=".7"><path d="M14 30 q8 -5 16 0 t16 0"/><path d="M40 22 q8 -5 16 0 t16 0"/><path d="M28 42 q8 -5 16 0 t16 0 t16 0"/></g>`;
+      return `<svg viewBox="0 0 100 62" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${s}</svg>`;
+    }
+    const U = side === 'US' ? { ink: '#857f4e', dark: '#4b5229', ring: C.ring, bg: C.bg } : { ink: '#66757a', dark: '#3a4549', ring: C.ring, bg: C.bg };
+    s += `<g transform="translate(26 4) scale(1.45)">${bust(side, t, U)}</g>`;
+    return `<svg viewBox="0 0 100 62" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${s}</svg>`;
+  }
+  const ICON = {
+    move: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+    fire: '<circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>',
+    supp: '<circle cx="12" cy="12" r="7"/><path d="M8 9l8 6M8 15l8-6"/>',
+    scout: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    recon: '<rect x="3" y="8" width="7" height="8" rx="2"/><rect x="14" y="8" width="7" height="8" rx="2"/><path d="M10 11h4"/>',
+    confuse: '<path d="M4 9q4-4 8 0t8 0M4 15q4-4 8 0t8 0"/>',
+    ctrl: '<path d="M5 21V4h11l-2 4 2 4H5"/>',
+    cmd: '<path d="M3 10v4h4l6 4V6L7 10H3z"/><path d="M17 9a4 4 0 010 6"/>',
+    add: '<path d="M12 5v14M5 12h14"/>',
+    insp: '<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.6 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>',
+    rally: '<path d="M4 12a8 8 0 0114-5M20 12a8 8 0 01-14 5"/><path d="M18 3v4h-4M6 21v-4h4"/>'
+  };
+  function icon(k, size) { return `<svg width="${size || 12}" height="${size || 12}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k] || ''}</svg>`; }
+  return { tileArt, tokenSVG, figureSVG, cardArt, icon };
 })();
 
 </script>
@@ -972,27 +1165,29 @@ const ART = {
   wheat: `<rect width="200" height="200" fill="#d9c27a"/><g stroke="#c2a95e" stroke-width="4"><path d="M0 18h200M0 40h200M0 62h200M0 84h200M0 106h200M0 128h200M0 150h200M0 172h200M0 194h200"/></g><rect x="120" y="70" width="22" height="12" rx="2" fill="#a8322a"/><path d="M0 6h200" stroke="#3f5a2f" stroke-width="10"/>`,
   meadow: `<rect width="200" height="200" fill="#a7ad7a"/><g fill="#8f9762"><ellipse cx="50" cy="60" rx="40" ry="22"/><ellipse cx="140" cy="140" rx="46" ry="26"/><ellipse cx="150" cy="40" rx="24" ry="12"/></g><g fill="#6b7a45"><circle cx="70" cy="150" r="12"/><circle cx="84" cy="158" r="9"/></g>`
 };
-function loadPrefs() { try { const p = JSON.parse(localStorage.getItem('odhodlani-prefs') || '{}'); return { style: p.style === 'figure' ? 'figure' : 'token', scale: [0.9, 1, 1.15, 1.3, 1.5].includes(p.scale) ? p.scale : 1 }; } catch (_) { return { style: 'token', scale: 1 }; } }
+function loadPrefs() { try { const p = JSON.parse(localStorage.getItem('odhodlani-prefs') || '{}'); return { style: p.style === 'figure' ? 'figure' : 'token', scale: [0.9, 1, 1.15, 1.3, 1.5].includes(p.scale) ? p.scale : 1, sound: p.sound !== false, vib: p.vib !== false }; } catch (_) { return { style: 'token', scale: 1, sound: true, vib: true }; } }
 function savePrefs() { try { localStorage.setItem('odhodlani-prefs', JSON.stringify(UI.prefs)); } catch (_) {} }
 let G = null, UI = { prefs: loadPrefs(), sel: null, mode: null, modal: null, lastAttack: null, auto: false, diff: 'normal', showLog: true, lastTiles: [] };
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-function cardActText(side, c) {
-  if (c.t === 'R') return 'Přesun 1 · Útok 1<br>Ovládnutí';
-  if (c.t === 'S') return 'Pátrání 2 · Útok 1<br>Průzkum · Zmatení';
-  if (c.t === 'SL') return `Posily 2 ${c.sq}<br>Povzbuzení 1 ${c.sq}`;
-  if (c.t === 'SGT') return 'Posily 3<br>Za mnou! 2';
-  return 'Jen pro iniciativu';
-}
+const CARD_ACTS = {
+  R: () => [['move', 'Přesun', '1'], ['fire', 'Útok', '1'], ['ctrl', 'Ovládnutí', '']],
+  S: () => [['scout', 'Pátrání', '2'], ['fire', 'Útok', '1'], ['recon', 'Průzkum', ''], ['confuse', 'Zmatení', '']],
+  M: () => [['move', 'Přesun', '1'], ['fire', 'Útok', '2'], ['supp', 'Krycí palba', '4']],
+  SL: sq => [['add', 'Posily', '2'], ['insp', 'Povzbuzení', '1']],
+  SGT: () => [['add', 'Posily', '3'], ['cmd', 'Za mnou!', '2']],
+  F: () => []
+};
 function cardHTML(side, c, opts) {
   opts = opts || {};
-  const cls = ['card', side === 'DE' ? 'de' : '', c.t === 'F' ? 'fog' : '', opts.mini ? 'mini' : '', opts.sel ? 'selc' : '', opts.done ? 'done' : '', opts.cur ? 'cur' : '', opts.insp ? 'insp' : ''].join(' ');
+  const cls = ['card', side === 'DE' ? 'de' : 'us', c.t === 'F' ? 'fog' : '', opts.mini ? 'mini' : '', opts.sel ? 'selc' : '', opts.done ? 'done' : '', opts.cur ? 'cur' : '', opts.insp ? 'insp' : ''].join(' ');
   const tag = opts.btn ? 'button' : 'div';
-  return `<${tag} class="${cls}" ${opts.btn ? `data-card="${c.id}" aria-label="${esc(cname(side, c))}"` : ''}>
-    <div class="top"><span class="ini">${INI[c.t]}</span><span class="sq">${c.sq || ''}</span></div>
-    <div class="nm">${esc(CARD_NAME[side][c.t])}</div>
-    ${opts.mini ? '' : `<div class="ac">${cardActText(side, c)}</div>`}
+  const acts = CARD_ACTS[c.t](c.sq);
+  return `<${tag} class="${cls}" ${opts.btn ? `data-card="${c.id}" aria-label="${esc(cname(side, c))}, iniciativa ${INI[c.t]}"` : ''}>
+    <div class="cart">${ARTGEN.cardArt(side, c.t)}<span class="cini">${INI[c.t]}</span>${c.sq ? `<span class="csq">${c.sq}</span>` : ''}</div>
+    <div class="cname">${esc(CARD_NAME[side][c.t])}</div>
+    ${opts.mini ? '' : (acts.length ? `<div class="cacts">${acts.map(([i, l, v]) => `<span class="cact">${ARTGEN.icon(i, 10)}<span>${l}</span>${v ? `<b>${v}</b>` : ''}</span>`).join('')}</div>` : `<div class="cfog">Bez akce – jen pro iniciativu</div>`)}
   </${tag}>`;
 }
 
@@ -1003,7 +1198,7 @@ function boardInner(t) {
   let h = '';
   TILE_IDS.forEach(id => {
     const T = TILES[id]; const S = G.tiles[id];
-    const x = T.col * (t + GAP), y = T.y * (t + GAP) / 2;
+    const x = T.x * (t + GAP) / 2, y = T.y * (t + GAP) / 2;
     const sel = selTiles.includes(id);
     const tokens = (S.US ? `<span class="tok us ${S.US}" title="${S.US === 'c' ? 'ovládáno – ty' : 'propátráno – ty'}">${S.US === 'c' ? '★' : '◉'}</span>` : '') + (S.DE ? `<span class="tok de ${S.DE}" title="${S.DE === 'c' ? 'ovládáno – VS' : 'propátráno – VS'}">${S.DE === 'c' ? '✚' : '◉'}</span>` : '');
     const all = ['US', 'DE'].flatMap(side => unitsOn(G, side, id).map(u => ({ side, u })));
@@ -1011,11 +1206,11 @@ function boardInner(t) {
     const n = Math.max(1, all.length);
     const sz = fig ? Math.max(16, Math.floor(Math.min(t * 0.5, (t - 6) / (n * 0.72 + 0.28)))) : Math.max(20, Math.min(66, Math.floor(all.length > 2 ? (t - 20) / 2 : t * 0.44)));
     const units = all.map(({ side, u }, i) => {
-      const isT = mode && mode.k === 'attack' && side === 'DE';
+      const isT = isAtk(mode) && side === 'DE' && (mode.k === 'attack' || !u.supp);
       let pct = '';
-      if (isT) { const att = G.units.US[mode.unit]; const d = totalDef(G, u, att.tile || DEPLOY.US); pct = `<span class="pct">${Math.round(hitChance(d, 1) * 100)} %</span>`; }
+      if (isT) { const att = G.units.US[mode.unit]; const d = totalDef(G, u, att.tile || deployOf('US', att)); pct = `<span class="pct">${Math.round(hitChance(d, mode.n || 1) * 100)} %</span>`; }
       const img = fig ? ARTGEN.figureSVG(side, u.t, u.sq, sz) : ARTGEN.tokenSVG(side, u.t, u.sq, sz);
-      return `<button class="ubtn ${isT ? 'target' : ''}" ${fig && i ? `style="margin-left:${-Math.round(sz * 0.28)}px"` : ''} data-unit="${side}:${u.key}" aria-label="${side === 'US' ? 'Tví' : 'VS'} ${esc(uname(u))}, obrana ${DEF_OF(u)}">${img}${u.markers ? `<span class="mk" title="žeton kontroly">${u.markers > 1 ? u.markers : ''}</span>` : ''}${pct}</button>`;
+      return `<button class="ubtn ${isT ? 'target' : ''} ${u.supp ? 'supp' : ''}" ${fig && i ? `style="margin-left:${-Math.round(sz * 0.28)}px"` : ''} data-unit="${side}:${u.key}" aria-label="${side === 'US' ? 'Tví' : 'VS'} ${esc(uname(u))}, obrana ${DEF_OF(u)}${u.supp ? ', pod palbou' : ''}">${img}${u.markers ? `<span class="mk" title="žeton kontroly">${u.markers > 1 ? u.markers : ''}</span>` : ''}${pct}</button>`;
     }).join('');
     h += `<div class="tile ${sel ? 'sel' : ''} ${UI.lastTiles.includes(id) ? 'last' : ''} ${UI.info === id ? 'info' : ''}" data-tile="${id}" style="left:${x}px;top:${y}px;width:${t}px;height:${t}px">
       <svg class="art" viewBox="0 0 200 200" preserveAspectRatio="none" aria-hidden="true">${ARTGEN.tileArt(id)}</svg>
@@ -1041,19 +1236,21 @@ function layoutMode() {
 function sizeBoard() {
   const vp = $('#viewport'); const mode = layoutMode();
   const pad = 8;
+  const cols = (Math.max(...TILE_IDS.map(k => TILES[k].x)) + 2) / 2, rows = (Math.max(...TILE_IDS.map(k => TILES[k].y)) + 2) / 2;
   let t;
   if (mode === 'wide') {
     const W = vp.clientWidth;
-    t = Math.min(140, Math.floor((W - 2 * pad - 3 * GAP) / 4));
-    vp.style.height = (4 * t + 3 * GAP + 2 * pad) + 'px';
+    t = Math.min(140, Math.floor((W - 2 * pad - (cols - 1) * GAP) / cols), Math.floor((window.innerHeight * 0.78 - 2 * pad) / rows));
+    vp.style.height = (rows * t + (rows - 1) * GAP + 2 * pad) + 'px';
     t = Math.round(t * UI.prefs.scale);
   } else {
     vp.style.height = '';
     const W = vp.clientWidth, H = vp.clientHeight;
-    t = Math.max(50, Math.floor(Math.min((W - 2 * pad - 3 * GAP) / 4, (H - 2 * pad - 3 * GAP) / 4) * UI.prefs.scale));
+    t = Math.max(50, Math.floor(Math.min((W - 2 * pad - (cols - 1) * GAP) / cols, (H - 2 * pad - (rows - 1) * GAP) / rows) * UI.prefs.scale));
   }
-  const changed = t !== VIEW.t || vp.clientWidth !== VIEW.vw || vp.clientHeight !== VIEW.vh;
-  VIEW.t = t; VIEW.bw = 4 * t + 3 * GAP; VIEW.bh = 4 * t + 3 * GAP; VIEW.vw = vp.clientWidth; VIEW.vh = vp.clientHeight;
+  const changed = t !== VIEW.t || vp.clientWidth !== VIEW.vw || vp.clientHeight !== VIEW.vh || VIEW.scen !== SC.id;
+  VIEW.scen = SC.id;
+  VIEW.t = t; VIEW.bw = cols * t + (cols - 1) * GAP; VIEW.bh = rows * t + (rows - 1) * GAP; VIEW.vw = vp.clientWidth; VIEW.vh = vp.clientHeight;
   const board = $('#board');
   board.style.width = VIEW.bw + 'px'; board.style.height = VIEW.bh + 'px';
   board.classList.toggle('small', t < 118);
@@ -1082,7 +1279,7 @@ function zoomAt(nz, px, py) {
 }
 function zoomToTile(id, z) {
   const T = TILES[id]; const t = VIEW.t;
-  const cx = T.col * (t + GAP) + t / 2, cy = T.y * (t + GAP) / 2 + t / 2;
+  const cx = T.x * (t + GAP) / 2 + t / 2, cy = T.y * (t + GAP) / 2 + t / 2;
   VIEW.z = z; VIEW.tx = VIEW.vw / 2 - cx * z; VIEW.ty = VIEW.vh / 2 - cy * z; applyView();
 }
 (function gestures() {
@@ -1145,7 +1342,8 @@ function zoomToTile(id, z) {
     lastTap = now; lastPos = { x: e.clientX, y: e.clientY };
   });
 })();
-function DEF_OF(u) { return ({ R: 4, S: 5 })[u.t]; }
+function DEF_OF(u) { return DEF[u.t]; }
+function isAtk(m) { return !!m && (m.k === 'attack' || m.k === 'suppress'); }
 
 function promptHTML() {
   const ph = G.phase; const m = UI.mode;
@@ -1163,10 +1361,10 @@ function promptHTML() {
       if (m.k === 'scout') txt = `<b>Pátrání 2:</b> klepni na pole (až 2 daleko). Každé nové pole = +1 Válečný zmatek.`;
       if (m.k === 'scout-mid') txt = `<b>Pátrání:</b> vyber pole, přes které pátrači projdou do ${m.dest}.`;
       btns = `<button class="btn ghost" data-act="cancel">Zrušit</button>`;
-      if (m.k === 'attack') {
-        const att = G.units.US[m.unit]; const from = att.tile || DEPLOY.US;
-        txt = `<b>Útok 1</b> (${esc(uname(att))} z ${from}): vyber cíl. Obrana = základ + kryt + vzdálenost.`;
-        btns = onBoard(G, 'DE').map(u => { const d = totalDef(G, u, from); return { u, d, p: hitChance(d, 1) }; }).sort((a, b) => b.p - a.p)
+      if (isAtk(m)) {
+        const att = G.units.US[m.unit]; const from = att.tile || deployOf('US', att);
+        txt = `<b>${m.k === 'suppress' ? 'Krycí palba' : 'Útok'} ${m.n}</b> (${esc(uname(att))} z ${from}): vyber cíl. Obrana = základ + kryt + vzdálenost.${m.k === 'suppress' ? ' Zásah jednotku jen přišpendlí – nemůže jednat, dokud se nevzpamatuje.' : ''}`;
+        btns = onBoard(G, 'DE').filter(u => m.k === 'attack' || !u.supp).map(u => { const d = totalDef(G, u, from); return { u, d, p: hitChance(d, m.n) }; }).sort((a, b) => b.p - a.p)
           .map(o => `<button class="btn tgt primary" data-target="${o.u.key}">${esc(uname(o.u))} · ${o.u.tile} · obr ${o.d} · ${Math.round(o.p * 100)} %</button>`).join('') + btns;
       }
     } else if (UI.sel) {
@@ -1175,7 +1373,7 @@ function promptHTML() {
       else {
         const acts = usActions(G, c);
         const u = unitForCard(G, 'US', c);
-        txt = `<b>${esc(cname('US', c))}</b>${u ? ` – žeton na poli ${u.tile || '(mimo plán, nasadí se na ' + DEPLOY.US + ')'}` : ''}. Vyber jednu akci:`;
+        txt = `<b>${esc(cname('US', c))}</b>${u ? ` – žeton na poli ${u.tile || '(mimo plán, nasadí se na ' + deployOf('US', u) + ')'}` : ''}${u && u.supp ? ' – <b style="color:#ffb4a8">pod palbou</b>' : ''}. Vyber jednu akci:`;
         const whyNot = acts.filter(a => !a.ok && a.why).map(a => a.why);
         if (whyNot.length) txt += `<div class="vsmsg">Ovládnutí nejde: ${esc(whyNot.join(' '))}</div>`;
         btns = acts.map(a => `<button class="btn ${a.ok ? 'primary' : ''}" data-do="${a.k}" ${a.ok ? '' : 'disabled'}>${esc(a.label)}</button>`).join('') +
@@ -1184,7 +1382,7 @@ function promptHTML() {
     } else {
       const playable = G.us.hand.filter(c => c.t !== 'F').length;
       txt = playable ? '<b>Tvůj tah:</b> klepni na kartu a vyber akci.' : '<b>Tvůj tah:</b> už nemáš co zahrát.';
-      btns = `<button class="btn ${playable ? '' : 'primary'}" data-act="endturn">Ukončit tah</button>`;
+      btns = `<button class="btn ${playable ? '' : 'primary'}" data-act="endturn">Ukončit tah</button>${UI.undo && UI.undo.length ? `<button class="btn ghost" data-act="undo">↶ Vrátit akci</button>` : ''}`;
       if (UI.vsMsg && !G.us.played.length) txt += `<div class="vsmsg">${esc(UI.vsMsg)}</div>`;
     }
   } else if (ph === 'de-prep' || ph === 'de' || ph === 'round-end') {
@@ -1207,7 +1405,7 @@ function deHTML() {
   const zone = D.active.length ? D.active.map(a => cardHTML('DE', a.c, { mini: true, done: a.done, cur: !a.done && a === D.active.find(x => !x.done), insp: a.inspired && !a.done })).join('') : '<div class="sub" style="padding:8px 0">Aktivní zóna je prázdná.</div>';
   const fd = D.facedown.map(() => `<div class="card mini back">?</div>`).join('');
   const bid = G.lastBid && (G.phase === 'us' || G.phase === 'de-prep' || G.phase === 'de') ? `<span>poslední sázka VS: <b>${G.lastBid.de ? esc(cname('DE', G.lastBid.de)) + ' (' + INI[G.lastBid.de.t] + ')' : '—'}</b></span>` : '';
-  return `<div class="ptitle"><span>Virtuální soupeř · Wehrmacht</span><span>cíle ${objScore(G, 'DE')}/5</span></div>
+  return `<div class="ptitle"><span>Virtuální soupeř · Wehrmacht</span><span>${SC.win.DE.obj ? `cíle ${objScore(G, 'DE')}/${SC.win.DE.obj}` : 'cíl: potlačit tě'}</span></div>
     <div class="hand">${zone}${fd}</div>
     <div class="stats"><span>balíček <b>${D.deck.length}</b></span><span>odhozené <b>${D.discard.length}</b></span><span>posily A <b>${D.bolster.A.length}</b></span><span>posily B <b>${D.bolster.B.length}</b></span><span>zmatek v záloze <b>${D.fog}</b></span><span>vyřazené <b>${D.removed.length}</b></span>${bid}</div>`;
 }
@@ -1219,7 +1417,7 @@ function handCardsHTML() {
 function usHTML() {
   const P = G.us;
   const played = P.played.map(c => cardHTML('US', c, { mini: true })).join('');
-  return `<div class="ptitle"><span>Ty · US Army</span><span>cíle ${objScore(G, 'US')}/5</span></div>
+  return `<div class="ptitle"><span>Ty · US Army</span><span>cíle ${objScore(G, 'US')}/${SC.win.US.obj}</span></div>
     ${played ? `<div class="ptitle" style="margin-top:2px">Zahrané karty v tomto tahu</div><div class="hand">${played}</div>` : ''}
     <div class="stats"><span>balíček <b>${P.deck.length}</b></span><span>odhozené <b>${P.discard.length}</b></span><span>záloha <b>${P.supply.length}</b></span><span>zmatek v záloze <b>${P.fog}</b></span><span>vyřazené <b>${P.removed.length}</b></span></div>`;
 }
@@ -1258,11 +1456,11 @@ function headerHTML() {
   const fsBtn = `<button class="iconbtn" data-act="fs" aria-label="${isFS() ? 'Ukončit celou obrazovku' : 'Celá obrazovka'}">${isFS() ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>' : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>'}${phone ? '' : (isFS() ? ' Zmenšit' : ' Celá obrazovka')}</button>`;
   return `
     <button class="iconbtn back" data-act="back" ${canGoBack() ? '' : 'disabled'} aria-label="Zpět">← ${phone ? '' : 'Zpět'}</button>
-    <div><div class="logo">ODHODLANÍ</div><div class="sub">Normandie · Scénář 1: La Raye · sólo proti VS</div></div>
+    <div><div class="logo">ODHODLANÍ</div><div class="sub">Normandie · Scénář ${SC.id}: ${esc(SC.name)} · sólo proti VS</div></div>
     <div class="chips">
       <span class="chip">K${G.round}</span>
-      <span class="chip us">Ty <b>${objScore(G, 'US')}</b>/5</span>
-      <span class="chip de">VS <b>${objScore(G, 'DE')}</b>/5</span>
+      <span class="chip us" title="${esc(SC.goal.US)}">Ty <b>${objScore(G, 'US')}</b>/${SC.win.US.obj || '?'}</span>
+      <span class="chip de" title="${esc(SC.goal.DE)}">VS ${SC.win.DE.obj ? `<b>${objScore(G, 'DE')}</b>/${SC.win.DE.obj}` : '<b>potlačit</b>'}</span>
       <span class="chip ini">★ ${G.initiative === 'US' ? 'ty' : 'VS'}</span>
     </div>
     <div class="hdrbtns">
@@ -1276,9 +1474,9 @@ function tileInfoHTML() {
   const id = UI.info; if (!id) return '';
   const T = TILES[id], S = G.tiles[id];
   const st = side => S[side] === 'c' ? 'ovládá' : S[side] === 's' ? 'propátráno' : 'nepropátráno';
-  const us = unitsOn(G, 'US', id).map(u => uname(u)).join(', ') || '—';
-  const de = unitsOn(G, 'DE', id).map(u => uname(u) + (u.markers ? ' (●' + u.markers + ')' : '')).join(', ') || '—';
-  return `<div class="tileinfo"><div><b>Pole ${id}</b> · kryt ${T.cover}${T.obj ? ` · <b style="color:#ffb4a8">cíl ${T.obj}</b>` : ''}${id === DEPLOY.US ? ' · tvé nasazení' : id === DEPLOY.DE ? ' · nasazení VS' : ''}<br>Ty: ${st('US')} · VS: ${st('DE')}<br>Tvé jednotky: ${esc(us)}<br>Jednotky VS: ${esc(de)}</div><button class="x" data-act="infox" aria-label="Zavřít">✕</button></div>`;
+  const us = unitsOn(G, 'US', id).map(u => uname(u) + (u.supp ? ' – pod palbou' : '')).join(', ') || '—';
+  const de = unitsOn(G, 'DE', id).map(u => uname(u) + (u.markers ? ' (●' + u.markers + ')' : '') + (u.supp ? ' – pod palbou' : '')).join(', ') || '—';
+  return `<div class="tileinfo"><div><b>Pole ${id}</b> · kryt ${T.cover}${T.obj ? ` · <b style="color:#ffb4a8">cíl ${T.obj}</b>` : ''}${Object.values(SC.deploy.US).includes(id) ? ' · tvé nasazení' : ''}${Object.values(SC.deploy.DE).includes(id) ? ' · nasazení VS' : ''}<br>Ty: ${st('US')} · VS: ${st('DE')}<br>Tvé jednotky: ${esc(us)}<br>Jednotky VS: ${esc(de)}</div><button class="x" data-act="infox" aria-label="Zavřít">✕</button></div>`;
 }
 
 function render() {
@@ -1290,7 +1488,111 @@ function render() {
   sizeBoard();
   $('#board').innerHTML = boardInner(VIEW.t);
   applyView();
+  $('#updbar').innerHTML = updBarHTML();
+  saveGame();
   schedule();
+}
+
+// ---------- zvuky a vibrace (syntetizované, bez souborů) ----------
+const APP_VERSION = '0.5.0';
+let AC = null, NOISE = null;
+function ac() {
+  if (!UI.prefs || !UI.prefs.sound) return null;
+  try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); return AC; } catch (_) { return null; }
+}
+function env(g, t, a, d, v) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + d); }
+function tone(f, dur, type, vol, at, f2) {
+  const c = ac(); if (!c) return; const t = c.currentTime + (at || 0), o = c.createOscillator(), g = c.createGain();
+  o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  env(g, t, 0.008, dur, vol || 0.15); o.connect(g).connect(c.destination); o.start(t); o.stop(t + dur + 0.05);
+}
+function noise(dur, vol, at, ff, ft, q, ff2) {
+  const c = ac(); if (!c) return; const t = c.currentTime + (at || 0);
+  if (!NOISE) { NOISE = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); const d = NOISE.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const src = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain();
+  src.buffer = NOISE; fl.type = ft || 'lowpass'; fl.frequency.setValueAtTime(ff || 1500, t); if (ff2) fl.frequency.exponentialRampToValueAtTime(ff2, t + dur); fl.Q.value = q || 1;
+  env(g, t, 0.004, dur, vol || 0.3); src.connect(fl).connect(g).connect(c.destination); src.start(t, Math.random() * 1.5); src.stop(t + dur + 0.05);
+}
+const SFX = {
+  click: () => tone(1400, 0.035, 'triangle', 0.1),
+  card: () => noise(0.06, 0.18, 0, 3000, 'highpass', 0.8),
+  swish: () => noise(0.25, 0.2, 0, 4000, 'highpass', 0.7, 1200),
+  shuffle: () => { for (let i = 0; i < 6; i++) noise(0.05, 0.18, i * 0.05, 2500, 'highpass'); },
+  shot: () => { noise(0.3, 0.6, 0, 2600, 'lowpass', 0.7, 300); tone(150, 0.18, 'square', 0.18, 0, 50); },
+  mg: () => { for (let i = 0; i < 5; i++) { noise(0.09, 0.5, i * 0.085, 2400, 'lowpass', 0.8, 400); tone(130, 0.06, 'square', 0.1, i * 0.085, 60); } },
+  hit: () => { noise(0.18, 0.4, 0.05, 500, 'lowpass'); tone(95, 0.14, 'sine', 0.3, 0.05); },
+  miss: () => tone(2400, 0.22, 'sine', 0.05, 0.02, 600),
+  supp: () => { noise(0.4, 0.25, 0.05, 900, 'bandpass', 1.4, 300); },
+  step: () => { for (let i = 0; i < 4; i++) noise(0.05, 0.22, i * 0.13, 700, 'lowpass', 1); },
+  control: () => { tone(523, 0.12, 'triangle', 0.14); tone(784, 0.22, 'triangle', 0.14, 0.12); },
+  radio: () => { noise(0.35, 0.12, 0, 1800, 'bandpass', 4, 900); tone(1200, 0.06, 'square', 0.05, 0.38); tone(1200, 0.06, 'square', 0.05, 0.5); },
+  win: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, i === 3 ? 0.5 : 0.16, 'triangle', 0.16, i * 0.15)),
+  lose: () => [392, 370, 349, 311].forEach((f, i) => tone(f, i === 3 ? 0.7 : 0.25, 'sawtooth', 0.07, i * 0.3, i === 3 ? 250 : null))
+};
+function sfx(n) { try { if (UI.prefs && UI.prefs.sound && SFX[n]) SFX[n](); } catch (_) {} }
+function vib(p) { try { if (UI.prefs && UI.prefs.vib && navigator.vibrate) navigator.vibrate(p); } catch (_) {} }
+function fxSounds(before, who) {
+  const fresh = G.log.slice(before);
+  const fx = G.lastFx;
+  if (fx && fx.dice) {
+    sfx(fx.dice.length >= 2 ? 'mg' : 'shot');
+    setTimeout(() => sfx(fx.hit ? (fx.suppress ? 'supp' : 'hit') : 'miss'), fx.dice.length >= 2 ? 420 : 220);
+    if (fx.hit && fx.side === 'DE') vib(fx.suppress ? [40] : [70, 40, 70]);
+    else if (fx.hit) vib(30);
+  } else if ((fx && fx.move) || G.deFx === 'move') sfx('step');
+  if ((fx && fx.control) || G.deFx === 'control') sfx('control');
+  if (fresh.some(l => l.kind === 'shuffle')) setTimeout(() => sfx('shuffle'), 120);
+}
+
+// ---------- uložení rozehrané hry ----------
+const SAVE_KEY = 'odhodlani-save-v2';
+function saveGame() { if (!G || UI.demo) return; if (G.phase === 'over' || G.round < 1) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify({ v: APP_VERSION, g: G, rule: UI.rule, diff: UI.diff })); } catch (_) {} }
+function removeSave() { try { localStorage.removeItem(SAVE_KEY); } catch (_) {} }
+function loadSave() { try { const o = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return o && o.g && o.g.tiles ? o : null; } catch (_) { return null; } }
+function resumeGame() {
+  const o = loadSave(); if (!o) return;
+  UI.rule = o.rule || 'posily';
+  G = restoreGame(o.g); UI = freshUI(o.diff || G.difficulty); UI.scen = G.scen;
+  VIEW.t = 0; log(G, '▶ Hra obnovena.'); render();
+}
+
+// ---------- aktualizace jen po potvrzení ----------
+function verCmp(a, b) { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0) ? 1 : -1; } return 0; }
+async function checkUpdate(manual) {
+  if (!/^https?:$/.test(location.protocol)) { if (manual) { UI.updMsg = 'Kontrola verzí funguje jen v online verzi z GitHubu.'; UI.modal = menuHTML(); render(); } return; }
+  try {
+    const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw 0;
+    const j = await r.json();
+    let skip = null; try { skip = localStorage.getItem('odhodlani-skip'); } catch (_) {}
+    if (verCmp(j.version, APP_VERSION) > 0 && (manual || skip !== j.version)) { UI.upd = j; UI.updHide = false; UI.updMsg = ''; }
+    else { UI.upd = null; UI.updMsg = manual ? `Máš nejnovější verzi ${APP_VERSION}.` : ''; adoptWaiting(); }
+  } catch (_) { if (manual) UI.updMsg = 'Nepodařilo se zjistit novou verzi (jsi offline?).'; }
+  if (manual) UI.modal = menuHTML();
+  if (G) render();
+}
+function adoptWaiting() { // stránka už běží v nové verzi – čekající service worker rovnou převezme řízení
+  if (!('serviceWorker' in navigator)) return;
+  navigator.serviceWorker.getRegistration().then(reg => { if (reg && reg.waiting) reg.waiting.postMessage('SKIP'); }).catch(() => {});
+}
+function doUpdate() {
+  UI.updMsg = 'Stahuji novou verzi…'; render();
+  if (!('serviceWorker' in navigator)) { location.reload(); return; }
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded) { reloaded = true; location.reload(); } });
+  navigator.serviceWorker.getRegistration().then(reg => {
+    if (!reg) { location.reload(); return; }
+    const go = w => { if (w.state === 'installed') w.postMessage('SKIP'); else w.addEventListener('statechange', () => { if (w.state === 'installed') w.postMessage('SKIP'); }); };
+    if (reg.waiting) { go(reg.waiting); return; }
+    reg.update().then(() => {
+      if (reg.waiting) go(reg.waiting); else if (reg.installing) go(reg.installing); else setTimeout(() => location.reload(), 1500);
+    }).catch(() => location.reload());
+    setTimeout(() => { if (!reloaded) location.reload(); }, 8000);
+  });
+}
+function updBarHTML() {
+  if (!UI.upd || UI.updHide) return '';
+  const n = (UI.upd.notes || []).slice(0, 2).map(x => esc(x)).join(' ');
+  return `<div class="updbar"><b>Nová verze ${esc(UI.upd.version)}</b><span style="flex:1 1 200px">${n}</span><button class="btn primary" data-act="upd-go">Aktualizovat</button><button class="btn" data-act="upd-later">Teď ne</button><button class="btn ghost" data-act="upd-skip">Přeskočit</button>${UI.updMsg ? `<span>${esc(UI.updMsg)}</span>` : ''}</div>`;
 }
 
 // ---------- automatický tah VS ----------
@@ -1300,7 +1602,7 @@ function schedule() {
   if (!G || UI.paused || UI.menuOpen) return;
   const ph = G.phase;
   let d = null, fn = null;
-  if (ph === 'de-prep') { d = 450; fn = () => { prepDE(G); UI.lastAttack = null; UI.vsMsg = 'VS otočil karty do aktivní zóny.'; }; }
+  if (ph === 'de-prep') { d = 450; fn = () => { prepDE(G); UI.lastAttack = null; UI.vsMsg = 'VS otočil karty do aktivní zóny.'; sfx('radio'); }; }
   else if (ph === 'de') { d = UI.speed || 1100; fn = deStep; }
   else if (ph === 'round-end') { d = 350; fn = () => { startRound(G); UI.lastAttack = null; UI.lastTiles = []; UI.vsMsg = null; }; }
   if (fn) TIMER = setTimeout(() => { fn(); if (G.phase === 'over') showEnd(); render(); }, d);
@@ -1310,34 +1612,50 @@ function deStep() {
   const prevTiles = Object.fromEntries(Object.values(G.units.DE).map(u => [u.key, u.tile]));
   stepDE(G);
   UI.lastTiles = Object.values(G.units.DE).filter(u => u.tile && u.tile !== prevTiles[u.key]).map(u => u.tile);
-  const fresh = G.log.slice(before).filter(l => l.kind === 'de' || l.kind === 'hit' || l.kind === 'miss' || /bez akce|odhazuje|nasazuje/.test(l.msg));
+  const fresh = G.log.slice(before).filter(l => l.kind === 'de' || l.kind === 'hit' || l.kind === 'miss' || l.kind === 'supp' || /bez akce|odhazuje|nasazuje/.test(l.msg));
   UI.vsMsg = fresh.map(l => l.msg).join(' ') || UI.vsMsg;
   UI.lastAttack = null; trackAttack(before);
+  fxSounds(before, 'DE');
 }
 
 // ---------- ovládání ----------
+function freshUI(diff) {
+  return { prefs: UI.prefs || loadPrefs(), sel: null, mode: null, modal: null, lastAttack: null, diff, lastTiles: [], speed: UI.speed || 1100, paused: false, vsMsg: null, rule: UI.rule || 'posily', info: null, scen: UI.scen || 1, undo: [], upd: UI.upd, demo: false };
+}
 function startGame(diff) {
-  G = newGame((Math.random() * 1e9) | 0, diff, { controlRule: UI.rule || 'posily' });
-  UI = { prefs: UI.prefs || loadPrefs(), sel: null, mode: null, modal: null, lastAttack: null, diff, lastTiles: [], speed: UI.speed || 1100, paused: false, vsMsg: null, rule: UI.rule || 'posily', info: null };
+  G = newGame((Math.random() * 1e9) | 0, diff, { controlRule: UI.rule || 'posily', scenario: UI.scen || 1 });
+  UI = freshUI(diff);
+  sfx('shuffle');
   fitView();
   startRound(G);
   render();
 }
 function trackAttack(before) {
-  const fresh = G.log.slice(before).filter(l => l.kind === 'hit' || l.kind === 'miss');
-  if (fresh.length) UI.lastAttack = fresh[fresh.length - 1];
+  const fresh = G.log.slice(before).filter(l => l.kind === 'hit' || l.kind === 'miss' || l.kind === 'supp');
+  if (fresh.length) UI.lastAttack = { ...fresh[fresh.length - 1], hit: fresh[fresh.length - 1].kind !== 'miss' };
+}
+function undoSnap() { return { json: JSON.stringify(G), rs: G.rs, deck: G.us.deck.length }; }
+function undoKeep(snap) { if (G.over || G.rs !== snap.rs || G.us.deck.length !== snap.deck) UI.undo = []; else UI.undo.push(snap.json); }
+function doUndo() {
+  const j = UI.undo.pop(); if (!j) return;
+  G = restoreGame(JSON.parse(j)); UI.sel = null; UI.mode = null; UI.lastAttack = null; UI.info = null;
+  log(G, '↶ Akce vrácena.'); sfx('swish'); render();
 }
 function doUS(k, p) {
   const before = G.log.length;
-  const unitKey = UI.mode && UI.mode.unit;
+  const snap = undoSnap();
   usDo(G, UI.mode ? UI.mode.cardId : UI.sel, k, p);
+  undoKeep(snap);
   UI.sel = null; UI.mode = null;
   trackAttack(before);
+  fxSounds(before, 'US');
   UI.lastTiles = [];
   if (G.phase === 'over') showEnd();
   render();
 }
 function showEnd() {
+  sfx(G.over.winner === 'US' ? 'win' : 'lose'); vib(G.over.winner === 'US' ? [60, 60, 60, 60, 200] : [300]);
+  removeSave();
   UI.modal = `<h2>${G.over.winner === 'US' ? 'VÍTĚZSTVÍ' : 'PORÁŽKA'}</h2><p>${esc(G.over.reason)}</p><p>Kol: ${G.round}. Cíle: ty ${objScore(G, 'US')}, VS ${objScore(G, 'DE')}.</p><div class="actions"><button class="btn primary" data-act="newgame">Nová hra</button><button class="btn ghost" data-act="close">Prohlédnout plán</button></div>`;
 }
 
@@ -1347,7 +1665,7 @@ document.addEventListener('click', e => {
   if (t.dataset.act === 'closebg' && e.target !== t) return; // klik uvnitř modalu
   const act = t.dataset.act;
   if (act) {
-    if (act === 'closebg' || act === 'close') { closeModal(); }
+    if (act === 'closebg' || act === 'close') { if (UI.demo && UI.modal && UI.modal.indexOf('data-act="start-') >= 0) return; closeModal(); }
     else if (act === 'back') { goBack(); }
     else if (act === 'fs') { toggleFS(); return; }
     else if (act === 'infox') { UI.info = null; }
@@ -1361,9 +1679,18 @@ document.addEventListener('click', e => {
     else if (act === 'newgame') { UI.modal = menuHTML(); }
     else if (act.startsWith('start-')) { startGame(act.slice(6)); return; }
     else if (act === 'cancel') { UI.sel = null; UI.mode = null; }
-    else if (act === 'bid') { bid(G, UI.sel); UI.sel = null; UI.lastAttack = null; const L = G.lastBid; UI.vsMsg = `Sázka: ty ${cname('US', L.us)} (${INI[L.us.t]}) × VS ${L.de ? cname('DE', L.de) + ' (' + INI[L.de.t] + ')' : '—'} → ${G.initiative === 'US' ? 'začínáš ty' : 'začíná VS'}.`; render(); return; }
-    else if (act === 'withdraw') { withdrawUS(G, UI.sel); UI.sel = null; }
-    else if (act === 'endturn') { endUSTurn(G); UI.lastAttack = null; UI.vsMsg = null; if (G.phase === 'over') showEnd(); }
+    else if (act === 'bid') { sfx('click'); UI.undo = []; bid(G, UI.sel); UI.sel = null; UI.lastAttack = null; const L = G.lastBid; UI.vsMsg = `Sázka: ty ${cname('US', L.us)} (${INI[L.us.t]}) × VS ${L.de ? cname('DE', L.de) + ' (' + INI[L.de.t] + ')' : '—'} → ${G.initiative === 'US' ? 'začínáš ty' : 'začíná VS'}.`; render(); return; }
+    else if (act === 'withdraw') { const sn = undoSnap(); withdrawUS(G, UI.sel); undoKeep(sn); UI.sel = null; sfx('click'); }
+    else if (act === 'undo') { doUndo(); return; }
+    else if (act === 'resume') { resumeGame(); return; }
+    else if (act.startsWith('scen-')) { UI.scen = +act.slice(5); UI.modal = menuHTML(); }
+    else if (act === 'snd') { UI.prefs.sound = !UI.prefs.sound; savePrefs(); UI.modal = menuHTML(); if (UI.prefs.sound) sfx('click'); }
+    else if (act === 'vib') { UI.prefs.vib = !UI.prefs.vib; savePrefs(); UI.modal = menuHTML(); vib(40); }
+    else if (act === 'upd-go') { doUpdate(); return; }
+    else if (act === 'upd-later') { UI.updHide = true; }
+    else if (act === 'upd-skip') { try { localStorage.setItem('odhodlani-skip', UI.upd.version); } catch (_) {} UI.updHide = true; }
+    else if (act === 'upd-check') { checkUpdate(true); return; }
+    else if (act === 'endturn') { UI.undo = []; sfx('click'); endUSTurn(G); UI.lastAttack = null; UI.vsMsg = null; if (G.phase === 'over') showEnd(); }
     else if (act === 'pause') { UI.paused = !UI.paused; }
     else if (act === 'speed') { UI.speed = UI.speed === 450 ? 1100 : 450; }
     else if (act === 'destep' || act === 'deall') {
@@ -1382,12 +1709,12 @@ document.addEventListener('click', e => {
     }
     render(); return;
   }
-  if (t.dataset.target) { doUS('attack', { target: t.dataset.target }); return; }
+  if (t.dataset.target) { doUS(UI.mode.k, { target: t.dataset.target }); return; }
   if (t.dataset.pick) { UI.modal = null; doUS('inspire', { id: +t.dataset.pick }); return; }
   if (t.dataset.card) {
     if (UI.mode) return;
     const id = +t.dataset.card;
-    if (G.phase === 'bid' || G.phase === 'us') { UI.sel = UI.sel === id ? null : id; render(); }
+    if (G.phase === 'bid' || G.phase === 'us') { UI.sel = UI.sel === id ? null : id; sfx('card'); render(); }
     return;
   }
   if (t.dataset.do) {
@@ -1395,7 +1722,7 @@ document.addEventListener('click', e => {
     const acts = usActions(G, c); const a = acts.find(x => x.k === k);
     if (k === 'move') UI.mode = { k, cardId: c.id, unit: u.key, tiles: moveTargets(G, u) };
     else if (k === 'scout') UI.mode = { k, cardId: c.id, unit: u.key, tiles: scoutTargets(G, u) };
-    else if (k === 'attack') UI.mode = { k, cardId: c.id, unit: u.key, tiles: [] };
+    else if (k === 'attack' || k === 'suppress') UI.mode = { k, cardId: c.id, unit: u.key, tiles: [], n: a.n };
     else if (k === 'bolster') {
       const list = G.us.supply.filter(s => !a.sq || s.sq === a.sq);
       UI.mode = { k, cardId: c.id };
@@ -1409,11 +1736,12 @@ document.addEventListener('click', e => {
       UI.modal = `<h2>${esc(a.label)}</h2><p>Kterou zahranou kartu vzít zpět do ruky?</p>` + list.map(p => `<button class="pickrow btn" style="width:100%" data-pick="${p.id}">${esc(cname('US', p))}</button>`).join('') + `<div class="actions"><button class="btn ghost" data-act="close">Zpět</button></div>`;
     }
     else { UI.mode = { k, cardId: c.id }; doUS(k, {}); return; }
+    sfx('click');
     render(); return;
   }
   if (t.dataset.unit) {
     const [side, key] = t.dataset.unit.split(':');
-    if (UI.mode && UI.mode.k === 'attack' && side === 'DE') { doUS('attack', { target: key }); return; }
+    if (isAtk(UI.mode) && side === 'DE') { const tu = G.units.DE[key]; if (UI.mode.k === 'attack' || !tu.supp) doUS(UI.mode.k, { target: key }); return; }
     // jinak propadne na pole
     const tileEl = t.closest('[data-tile]'); if (tileEl) return tileClick(tileEl.dataset.tile);
     return;
@@ -1428,7 +1756,7 @@ document.addEventListener('click', e => {
 });
 function tileClick(id) {
   const m = UI.mode;
-  if (m && m.k === 'attack') { const en = unitsOn(G, 'DE', id); if (en.length === 1) doUS('attack', { target: en[0].key }); return; }
+  if (isAtk(m)) { const en = unitsOn(G, 'DE', id).filter(u => m.k === 'attack' || !u.supp); if (en.length === 1) doUS(m.k, { target: en[0].key }); return; }
   if (!m || !m.tiles) { UI.info = UI.info === id ? null : id; render(); return; }
   if (!m.tiles.includes(id)) return;
   const u = G.units.US[m.unit];
@@ -1459,24 +1787,34 @@ window.addEventListener('popstate', () => {
 });
 
 function menuHTML() {
-  return `<h2>Menu</h2><p>Scénář 1: La Raye (15. června 1944). Hraješ za US Army, VS za Wehrmacht. Vyhrává, kdo první ovládá cíle v hodnotě 5. VS začíná s farmou 5B (3 body).</p>
-  <h3>Vzhled</h3>
+  const sv = loadSave();
+  const S = SCEN[UI.scen || 1];
+  return `<h2>Menu</h2>
+  ${sv && (!G || UI.demo) ? `<button class="btn primary resume" data-act="resume">▶ Pokračovat – scénář ${sv.g.scen}: ${esc(SCEN[sv.g.scen].name)}, kolo ${sv.g.round}</button>` : ''}
+  <h3>Scénář</h3>
+  <div class="scenlist">${Object.values(SCEN).map(x => `<button class="scen ${x.id === (UI.scen || 1) ? 'on' : ''}" data-act="scen-${x.id}"><b>${x.id}. ${esc(x.name)}</b> · ${esc(x.date)}<small>${esc(x.story)}<br>Tvůj úkol: ${esc(x.goal.US)} VS: ${esc(x.goal.DE)}</small></button>`).join('')}</div>
+  <h3>Obtížnost – spustit scénář ${S.id}</h3>
+  <div class="actions" style="flex-direction:column;align-items:stretch">
+    <button class="btn" data-act="start-easy">Snadná – VS vždy odhodí kartu ze sázky o iniciativu</button>
+    <button class="btn primary" data-act="start-normal">Normální – VS otáčí 3 karty</button>
+    <button class="btn" data-act="start-hard">Těžká – VS otáčí 4 karty</button>
+  </div>
+  <h3>Vzhled a zvuk</h3>
   <div class="sub" style="margin-bottom:4px">Jednotky</div>
   <div class="seg"><button class="btn ${UI.prefs.style !== 'figure' ? 'primary' : ''}" data-act="style-token">Žetony</button><button class="btn ${UI.prefs.style === 'figure' ? 'primary' : ''}" data-act="style-figure">Figurky</button></div>
   <div class="sub" style="margin:8px 0 4px">Velikost dlaždic${UI.prefs.scale > 1 ? ' (větší mapa se posouvá tažením)' : ''}</div>
   <div class="seg">${[0.9, 1, 1.15, 1.3, 1.5].map(v => `<button class="btn ${UI.prefs.scale === v ? 'primary' : ''}" data-act="scale-${v}">${Math.round(v * 100)} %</button>`).join('')}</div>
+  <div class="seg" style="margin-top:8px"><button class="btn ${UI.prefs.sound ? 'primary' : ''}" data-act="snd">${UI.prefs.sound ? '🔊 Zvuk zapnutý' : '🔇 Zvuk vypnutý'}</button><button class="btn ${UI.prefs.vib ? 'primary' : ''}" data-act="vib">${UI.prefs.vib ? '📳 Vibrace zapnuté' : 'Vibrace vypnuté'}</button></div>
   <h3>Pravidlo ovládnutí</h3>
   <div class="actions">
     <button class="btn ${UI.rule !== 'base' ? 'primary' : ''}" data-act="rule-posily">Posily (doporučeno)</button>
     <button class="btn ${UI.rule === 'base' ? 'primary' : ''}" data-act="rule-base">Základní hra</button>
   </div>
   <p class="sub">${UI.rule === 'base' ? 'Základní hra: pole nejde ovládnout, dokud na něm stojí nepřátelská jednotka.' : 'Posily: pole jde ovládnout i s nepřítelem na něm, pokud ho nepřítel ještě neovládá. Tohle pravidlo Posily doporučují pro sólo hru.'}</p>
-  <h3>Obtížnost</h3>
-  <div class="actions" style="flex-direction:column;align-items:stretch">
-    <button class="btn" data-act="start-easy">Snadná – VS vždy odhodí kartu ze sázky o iniciativu</button>
-    <button class="btn primary" data-act="start-normal">Normální – VS otáčí 3 karty</button>
-    <button class="btn" data-act="start-hard">Těžká – VS otáčí 4 karty</button>
-  </div>${G ? `<div class="actions"><button class="btn ghost" data-act="close">Zpět do hry</button></div>` : ''}`;
+  <h3>Verze ${APP_VERSION}</h3>
+  <div class="actions"><button class="btn" data-act="upd-check">Zkontrolovat aktualizace</button>${UI.upd ? `<button class="btn primary" data-act="upd-go">Aktualizovat na ${esc(UI.upd.version)}</button>` : ''}</div>
+  ${UI.updMsg ? `<p class="sub">${esc(UI.updMsg)}</p>` : ''}
+  ${G && !UI.demo ? `<div class="actions"><button class="btn ghost" data-act="close">Zpět do hry</button></div>` : ''}`;
 }
 function rulesHTML() {
   return `<h2>Pravidla ve zkratce</h2>
@@ -1491,34 +1829,21 @@ function rulesHTML() {
   <li><b>Ovládnutí</b> (jen střelci) – na propátraném poli otočíš žeton na „ovládáno“, soupeřův žeton „ovládáno“ se tím otočí zpět. ${G && G.controlRule === 'base' ? 'Hraješ se základním pravidlem: na poli nesmí být nepřítel.' : 'Hraješ s pravidlem z Posil: nepřítel na poli vadí jen tehdy, když pole už ovládá. Jinak ho můžeš ovládnout, i když tam stojí (a stejně tak VS).'} Pravidlo se mění v Menu.</li>
   <li><b>Mapa:</b> přibližuj dvěma prsty, kolečkem myši, dvojitým klepnutím nebo tlačítky +/−, posouvej tažením. Klepnutí na pole ukáže jeho detail.</li>
   <li><b>Průzkum</b> – vyřadíš z ruky Válečný zmatek a dobereš kartu. <b>Zmatení nepřítele</b> – VS dostane Válečný zmatek.</li>
-  <li><b>Posily X</b> – karty ze zálohy do odhazovacího balíčku. <b>Povzbuzení 1</b> – zahraná karta družstva zpět do ruky. <b>Za mnou! 2</b> – dobereš 2 karty.</li></ul>
+  <li><b>Posily X</b> – karty ze zálohy do odhazovacího balíčku. <b>Povzbuzení 1</b> – zahraná karta družstva zpět do ruky. <b>Za mnou! 2</b> – dobereš 2 karty.</li>
+  <li><b>Kulometčíci</b> (iniciativa 3, obrana 4): Přesun 1, Útok 2, <b>Krycí palba 4</b> – zásah nezpůsobí ztráty, jen jednotku přišpendlí (pod palbou). Jednotka pod palbou nemůže jednat; její další karta ji jen vzpamatuje.</li></ul>
   <p>Když trefíš jednotku VS a máš iniciativu, dostane žeton kontroly (●): na začátku tahu VS se za něj odhodí odpovídající karta z jeho aktivní zóny.</p>
-  <h3>Virtuální soupeř (modul Nepřítel neznámý)</h3>
-  <p>VS otočí 3 karty do aktivní zóny a seřadí je podle iniciativy. Každou kartu vyhodnotí podle karty algoritmu: provede první sekci shora, jejíž podmínka platí. Útočí vždy na tvou jednotku s nejnižší celkovou obranou (při shodě na nebezpečnější: střelci před pátrači).</p>
-  <div class="algo"><span class="code">N 8A · originál</span><b>STŘELCI</b><ol type="I">
-  <li>Ovládnutí (jen když tím ovládne strategický cíl).</li>
-  <li><u>Na poli, které někdo ovládá a je obsazené nepřítelem:</u> Útok 1.</li>
-  <li><u>Na neohroženém poli:</u> sousední propátrané pole – A) ohrožený cíl, B) neovládaný cíl, C) blíž k nim. Přesun.</li>
-  <li>Útok 1.</li></ol></div>
-  <div class="algo"><span class="code">N 14B · originál</span><b>PÁTRAČI</b> <i>(přemístění na nepropátrané pole = Pátrání)</i><ol type="I">
-  <li><u>Válečný zmatek v aktivní zóně:</u> Průzkum.</li>
-  <li><u>Na neohroženém poli:</u> pole do vzdálenosti 2 – A) ohrožený cíl, B) nepropátraný a tebou neovládaný cíl, C) blíž k 6A, je-li nepropátraný. Přesun.</li>
-  <li><u>Na poli obsazeném nepřítelem:</u> Útok 1.</li>
-  <li>Hod: 1–6 Zmatení nepřítele, 7–10 Útok 1.</li></ol></div>
-  <div class="algo"><span class="code">N 6A · originál</span><b>VELITEL DRUŽSTVA</b><ol type="I">
-  <li><u>Odpovídající karta je v aktivní zóně:</u> Povzbuzení až 2 následujících karet družstva (vyhodnotí se dvakrát).</li>
-  <li>Posily družstva, posily družstva.</li></ol></div>
-  <div class="algo"><span class="code">vlastní návrh</span><b>FELDVÉBL</b><ol type="I">
-  <li><u>V aktivní zóně jsou za ním méně než 2 karty jednotek:</u> Za mnou! 2.</li>
-  <li>Posily 3 (balíček A, B, náhodný).</li></ol></div>
-  <p class="sub">Balíčky posil VS (vlastní návrh, sólová kniha chybí): A = 4× střelci A + 2× pátrači A, B = 4× střelci B + 2× pátrači B.</p>
+  <h3>Virtuální soupeř – scénář ${SC.id}</h3>
+  <p>VS otočí 3 karty do aktivní zóny a seřadí je podle iniciativy. Každou kartu vyhodnotí podle karty algoritmu: provede první sekci shora, jejíž podmínka platí. Útočí na tvou jednotku s nejnižší celkovou obranou (při shodě na nebezpečnější: střelci, kulometčíci, pátrači).</p>
+  ${[...new Set(['R', 'S', 'M', 'SL', 'SGT'].filter(t => t === 'SL' || t === 'SGT' || Object.keys(SC.decks.DE).some(k => k.startsWith(t + '_'))).map(t => SC.algo[t]))].map(id => { const A = ALGO_TEXT[id]; return `<div class="algo"><span class="code">${A.code}</span><b>${A.name}</b><ol type="I">${A.sec.map(x => `<li>${x}</li>`).join('')}</ol></div>`; }).join('')}
+  <p class="sub">Karty algoritmu označené „originál“ jsou z pravidel Posil. Ostatní karty a rozdělení balíčků posil (A = karty družstva A, B = karty družstva B) jsem navrhl sám, protože sólová kniha scénářů chybí.</p>
   <div class="actions"><button class="btn primary" data-act="close">Zavřít</button></div>`;
 }
 
 G = newGame(1, 'normal'); startRound(G);
-UI.rule = 'posily';
-UI.modal = menuHTML().replace('<div class="actions"><button class="btn ghost" data-act="close">Zpět do hry</button></div>', '');
+UI.rule = 'posily'; UI.demo = true; UI.scen = 1; UI.undo = [];
+UI.modal = menuHTML();
 render();
+checkUpdate(false);
 // instalace jako aplikace (PWA): service worker jen na webu, ne při otevření souboru
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
