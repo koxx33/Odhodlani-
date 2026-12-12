@@ -1,5 +1,5 @@
 // Service worker: hra funguje i offline, nová verze se stáhne, kdykoli je síť.
-const CACHE = 'odhodlani-v0.3.1';
+const CACHE = 'odhodlani-v0.4.0';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#262d1f">
-<title>Odhodlaní: Normandie – sólo (v0.3.1)</title>
+<title>Odhodlaní: Normandie – sólo (v0.4.0)</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -124,6 +124,18 @@ header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 2px 1
 .zoomctl button{width:40px;height:40px;border-radius:10px;border:1px solid #00000033;background:#262d1fdd;color:var(--cream);font-size:20px;font-weight:700;line-height:1;display:flex;align-items:center;justify-content:center}
 .zoomlbl{position:absolute;left:6px;bottom:6px;z-index:5;font-size:11px;background:#262d1fcc;color:var(--cream);border-radius:6px;padding:2px 6px}
 .zoomlbl:empty{display:none}
+.tile .units{top:18px;bottom:6px;left:2px;right:2px;gap:1px 2px}
+.ubtn{position:relative;border:none;background:none;padding:0;margin:0;line-height:0;cursor:pointer}
+.ubtn svg{display:block}
+.ubtn.target svg{filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 4px #e2b43a);animation:glow 1s infinite}
+@keyframes glow{50%{filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 7px #e2b43a)}}
+.ubtn .pct{position:absolute;left:50%;bottom:-5px;transform:translateX(-50%);background:#e2b43a;color:#1f1d17;font-size:10px;font-weight:800;border-radius:6px;padding:1px 4px;line-height:1.25;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.ubtn .mk{position:absolute;top:-2px;right:-2px;min-width:12px;height:12px;border-radius:7px;background:#e2b43a;border:2px solid #1f1d17;font-size:8px;font-weight:800;line-height:9px;color:#1f1d17}
+.tile .cov,.tile .tid,.tile .obj,.tile .ctl{z-index:1}
+.tile .units{z-index:2}
+.tile .units.figs{flex-wrap:nowrap;align-items:flex-end;align-content:flex-end;bottom:10px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg .btn{min-height:40px}
 .tile.info{box-shadow:0 0 0 3px #fff,0 0 0 6px #262d1f}
 .tileinfo{margin-top:6px;padding:8px 10px;border-radius:10px;background:#262d1f;border:1px solid var(--line);font-size:13px;line-height:1.45;display:flex;gap:8px;align-items:flex-start}
 .tileinfo .x{margin-left:auto;min-width:36px;height:32px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--cream)}
@@ -756,6 +768,198 @@ function finishDE(G) {
 
 if (typeof module !== 'undefined') module.exports = { usDo, moveTargets, scoutTargets, scoutMids, unitForCard, TILES, TILE_IDS, NEIGH, dist, newGame, startRound, bid, usActions, playUS, withdrawUS, endUSTurn, prepDE, stepDE, attack, moveUnit, doControl, canControl, drawUS, objScore, onBoard, unitsOn, checkEnd, hitChance, totalDef, cname, uname, INI, DEPLOY, card, isAdj, shuffle };
 
+// ======================= KRESBY MAPY A JEDNOTEK =======================
+const ARTGEN = (() => {
+  function rngFor(str) { let h = 2166136261; for (const ch of str) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } h >>>= 0; return () => { h ^= h << 13; h >>>= 0; h ^= h >> 17; h ^= h << 5; h >>>= 0; return h / 4294967296; }; }
+  const f = n => Math.round(n * 10) / 10;
+  let CID = 0;
+
+  function speckle(R, n, colors, x = 0, y = 0, w = 200, h = 200, rmin = 0.7, rmax = 1.7) {
+    let s = '';
+    for (let i = 0; i < n; i++) s += `<circle cx="${f(x + R() * w)}" cy="${f(y + R() * h)}" r="${f(rmin + R() * (rmax - rmin))}" fill="${colors[Math.floor(R() * colors.length)]}"/>`;
+    return s;
+  }
+  function patches(R, n, color, op) {
+    let s = '';
+    for (let i = 0; i < n; i++) s += `<ellipse cx="${f(R() * 200)}" cy="${f(R() * 200)}" rx="${f(18 + R() * 30)}" ry="${f(10 + R() * 18)}" fill="${color}" opacity="${op}" transform="rotate(${f(R() * 180)})"/>`;
+    return s;
+  }
+  // pole s brázdami (oříznuté na obdélník / mnohoúhelník)
+  function field(R, poly, base, line, angle, gap, extra) {
+    const id = 'cp' + (++CID);
+    let lines = '';
+    for (let i = -300; i < 300; i += gap) lines += `<path d="M${i} -300 L${i} 300" stroke="${line}" stroke-width="${f(gap * 0.38 + R() * 0.6)}"/>`;
+    return `<clipPath id="${id}"><polygon points="${poly}"/></clipPath><g clip-path="url(#${id})"><polygon points="${poly}" fill="${base}"/><g transform="translate(100 100) rotate(${angle})">${lines}</g>${extra || ''}</g>`;
+  }
+  function tree(R, cx, cy, r, pal) {
+    pal = pal || ['#2f4a24', '#3f5f2c', '#567a38', '#7a9a4c'];
+    let s = `<ellipse cx="${f(cx + r * 0.45)}" cy="${f(cy + r * 0.5)}" rx="${f(r * 1.05)}" ry="${f(r * 0.8)}" fill="#1b2412" opacity=".28"/>`;
+    s += `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(r)}" fill="${pal[0]}"/>`;
+    for (let k = 0; k < 4; k++) { const a = R() * 6.28, d = r * 0.35 * R(); s += `<circle cx="${f(cx + Math.cos(a) * d - r * 0.12)}" cy="${f(cy + Math.sin(a) * d - r * 0.12)}" r="${f(r * (0.45 + R() * 0.2))}" fill="${pal[1]}"/>`; }
+    s += `<circle cx="${f(cx - r * 0.3)}" cy="${f(cy - r * 0.32)}" r="${f(r * 0.38)}" fill="${pal[2]}"/>`;
+    s += `<circle cx="${f(cx - r * 0.42)}" cy="${f(cy - r * 0.45)}" r="${f(r * 0.16)}" fill="${pal[3]}"/>`;
+    return s;
+  }
+  function hedge(R, x1, y1, x2, y2, opts) {
+    opts = opts || {};
+    const len = Math.hypot(x2 - x1, y2 - y1), n = Math.max(2, Math.floor(len / 6));
+    const nx = -(y2 - y1) / len, ny = (x2 - x1) / len;
+    const pts = [];
+    for (let i = 0; i <= n; i++) { const t = i / n, j = (R() - 0.5) * 3; pts.push([x1 + (x2 - x1) * t + nx * j, y1 + (y2 - y1) * t + ny * j, 4.5 + R() * 2.5]); }
+    let sh = '', a = '', b = '', c = '';
+    pts.forEach(([x, y, r]) => {
+      sh += `<circle cx="${f(x + 2.5)}" cy="${f(y + 3)}" r="${f(r)}" fill="#1b2412" opacity=".25"/>`;
+      a += `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="#34522a"/>`;
+      b += `<circle cx="${f(x - 1.2)}" cy="${f(y - 1.4)}" r="${f(r * 0.6)}" fill="#4d7036"/>`;
+      if (R() < 0.5) c += `<circle cx="${f(x - 2)}" cy="${f(y - 2.2)}" r="${f(r * 0.25)}" fill="#6f9347"/>`;
+    });
+    let trees = '';
+    if (opts.trees) for (let i = 0; i < opts.trees; i++) { const t = 0.1 + R() * 0.8; trees += tree(R, x1 + (x2 - x1) * t, y1 + (y2 - y1) * t, 9 + R() * 4); }
+    return sh + a + b + c + trees;
+  }
+  function house(R, x, y, w, h, roof, rot) {
+    const dark = shade(roof, -0.22), light = shade(roof, 0.12);
+    const long = w >= h;
+    let s = `<g transform="rotate(${rot || 0} ${f(x + w / 2)} ${f(y + h / 2)})">`;
+    s += `<rect x="${f(x + 4)}" y="${f(y + 5)}" width="${w}" height="${h}" fill="#1b1a14" opacity=".3"/>`;
+    s += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${roof}"/>`;
+    if (long) { s += `<rect x="${x}" y="${f(y + h / 2)}" width="${w}" height="${f(h / 2)}" fill="${dark}"/><path d="M${x} ${f(y + h / 2)}h${w}" stroke="${light}" stroke-width="1.6"/>`; for (let i = x + 4; i < x + w; i += 4) s += `<path d="M${i} ${y}v${h}" stroke="${dark}" stroke-width=".6" opacity=".5"/>`; }
+    else { s += `<rect x="${f(x + w / 2)}" y="${y}" width="${f(w / 2)}" height="${h}" fill="${dark}"/><path d="M${f(x + w / 2)} ${y}v${h}" stroke="${light}" stroke-width="1.6"/>`; for (let i = y + 4; i < y + h; i += 4) s += `<path d="M${x} ${i}h${w}" stroke="${dark}" stroke-width=".6" opacity=".5"/>`; }
+    s += `<rect x="${f(x + w * 0.7)}" y="${f(y + h * 0.15)}" width="4" height="4" fill="#5b4a3a"/>`;
+    return s + '</g>';
+  }
+  function shade(hex, p) {
+    const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+    const t = p < 0 ? 0 : 255, a = Math.abs(p);
+    r = Math.round(r + (t - r) * a); g = Math.round(g + (t - g) * a); b = Math.round(b + (t - b) * a);
+    return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+  }
+  function road(d, w) {
+    return `<path d="${d}" stroke="#8d7c58" stroke-width="${w + 3}" fill="none" stroke-linecap="round"/><path d="${d}" stroke="#c4b287" stroke-width="${w}" fill="none" stroke-linecap="round"/><path d="${d}" stroke="#a8966c" stroke-width="1.2" fill="none" stroke-dasharray="5 4" transform="translate(-2 0)"/><path d="${d}" stroke="#a8966c" stroke-width="1.2" fill="none" stroke-dasharray="4 5" transform="translate(2 0)"/>`;
+  }
+  function track(d) { return `<path d="${d}" stroke="#9f8a5e" stroke-width="2" fill="none" transform="translate(-3 0)"/><path d="${d}" stroke="#9f8a5e" stroke-width="2" fill="none" transform="translate(3 0)"/>`; }
+  function hay(R, cx, cy, r) { return `<ellipse cx="${f(cx + 2)}" cy="${f(cy + 3)}" rx="${r}" ry="${f(r * 0.8)}" fill="#1b1a14" opacity=".25"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="#d8b558"/><circle cx="${cx}" cy="${cy}" r="${f(r * 0.6)}" fill="none" stroke="#b8933c" stroke-width="1"/><circle cx="${f(cx - r * 0.3)}" cy="${f(cy - r * 0.3)}" r="${f(r * 0.25)}" fill="#ecd185"/>`; }
+  function cow(R, cx, cy) { const a = R() * 360; return `<g transform="rotate(${f(a)} ${f(cx)} ${f(cy)})"><ellipse cx="${f(cx + 1.5)}" cy="${f(cy + 2)}" rx="6" ry="3.2" fill="#1b1a14" opacity=".25"/><ellipse cx="${f(cx)}" cy="${f(cy)}" rx="6" ry="3.2" fill="#f2efe6"/><circle cx="${f(cx + 6)}" cy="${f(cy)}" r="2" fill="#f2efe6"/><circle cx="${f(cx - 1)}" cy="${f(cy - 1)}" r="1.4" fill="#2a2620"/><circle cx="${f(cx + 2.5)}" cy="${f(cy + 1)}" r="1.1" fill="#2a2620"/></g>`; }
+  function tractor(x, y, rot) { return `<g transform="rotate(${rot} ${x + 8} ${y + 6})"><rect x="${x + 3}" y="${y + 4}" width="18" height="12" fill="#1b1a14" opacity=".3"/><rect x="${x}" y="${y}" width="16" height="10" rx="2" fill="#b0352a"/><rect x="${x + 9}" y="${y + 2}" width="6" height="6" fill="#7d2219"/><rect x="${x - 2}" y="${y - 2}" width="5" height="4" fill="#222"/><rect x="${x - 2}" y="${y + 8}" width="5" height="4" fill="#222"/><rect x="${x + 11}" y="${y - 3}" width="6" height="4" fill="#222"/><rect x="${x + 11}" y="${y + 9}" width="6" height="4" fill="#222"/></g>`; }
+  function wall(d) { return `<path d="${d}" stroke="#7f786b" stroke-width="3.2" fill="none"/><path d="${d}" stroke="#a9a293" stroke-width="2" fill="none" stroke-dasharray="3 1.5"/>`; }
+  function fence(d) { return `<path d="${d}" stroke="#6b5a40" stroke-width="1" fill="none"/><path d="${d}" stroke="#4e412c" stroke-width="2.4" fill="none" stroke-dasharray="1.6 7"/>`; }
+  function pond(cx, cy, rx, ry) { return `<ellipse cx="${cx}" cy="${cy}" rx="${rx + 4}" ry="${ry + 4}" fill="#8f9a5a"/><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#4f7f8c"/><ellipse cx="${cx - rx * 0.25}" cy="${cy - ry * 0.3}" rx="${rx * 0.45}" ry="${ry * 0.3}" fill="#77a5b0"/>`; }
+  function grass(R, base, n) { return `<rect width="200" height="200" fill="${base}"/>` + patches(R, 6, shade(base, -0.12), 0.45) + patches(R, 4, shade(base, 0.1), 0.4) + speckle(R, n || 160, [shade(base, -0.2), shade(base, 0.15), shade(base, -0.08)]); }
+  function orchard(R, x, y, cols, rows, gap) { let s = ''; for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) s += tree(R, x + i * gap + (R() - 0.5) * 3, y + j * gap + (R() - 0.5) * 3, 6.5 + R() * 1.5, ['#3a5a2a', '#4f7434', '#6b9145', '#8db35a']); return s; }
+
+  const TILEART = {
+    '2B': R => grass(R, '#9fb06a') +
+      field(R, '0,0 98,0 98,98 0,98', '#a7875a', '#8e7046', 25, 6) +
+      field(R, '102,0 200,0 200,98 102,98', '#d5bd72', '#c2a75c', -65, 5) +
+      field(R, '0,102 98,102 98,200 0,200', '#9fb860', '#88a24e', 90, 6) +
+      field(R, '102,102 200,102 200,200 102,200', '#adb871', '#9aa760', 10, 9) +
+      hedge(R, 0, 100, 200, 100, { trees: 2 }) + hedge(R, 100, 0, 100, 200, { trees: 1 }) + hedge(R, 0, 4, 60, 4) + hay(R, 150, 150, 6) + hay(R, 165, 140, 5),
+    '16B': R => grass(R, '#a3b26a') +
+      field(R, '10,10 190,10 190,190 10,190', '#b8c477', '#a3b064', 35, 7) +
+      track('M100 200 Q110 140 150 110') +
+      hedge(R, 2, 4, 198, 4, { trees: 1 }) + hedge(R, 4, 6, 4, 196) + hedge(R, 196, 6, 196, 120) + hedge(R, 196, 150, 196, 196) + hedge(R, 4, 196, 198, 196, { trees: 2 }) +
+      tree(R, 25, 25, 13) + tree(R, 172, 176, 12),
+    '6A': R => grass(R, '#a4b06c') +
+      road('M200 165 Q140 160 110 130', 10) +
+      `<polygon points="40,40 150,40 150,130 40,130" fill="#cbb98f"/>` + speckle(R, 60, ['#b9a67a', '#d8c79f'], 40, 40, 110, 90) +
+      house(R, 46, 44, 70, 26, '#8f8a84') + house(R, 122, 46, 24, 70, '#9b4a35') + house(R, 50, 98, 40, 22, '#a85b3f') +
+      `<circle cx="104" cy="104" r="5" fill="#6b655a"/><circle cx="104" cy="104" r="3" fill="#3f5f6b"/>` + hay(R, 70, 145, 6) +
+      orchard(R, 160, 70, 2, 5, 24) + orchard(R, 18, 150, 4, 2, 20) + hedge(R, 4, 4, 196, 4, { trees: 1 }),
+    '17B': R => {
+      let s = `<rect width="200" height="200" fill="#46632f"/>` + speckle(R, 120, ['#3a5528', '#55743a']);
+      s += track('M0 140 Q60 120 90 150 T200 170');
+      const pts = []; for (let i = 0; i < 60; i++) { const x = R() * 210 - 5, y = R() * 210 - 5; if (Math.abs(y - (140 + Math.sin(x / 40) * 15)) < 10 && R() < 0.8) continue; pts.push([x, y]); }
+      pts.sort((a, b) => a[1] - b[1]).forEach(([x, y]) => { s += tree(R, x, y, 11 + R() * 9, R() < 0.3 ? ['#24391b', '#33502a', '#4a6b35', '#6c8f48'] : undefined); });
+      return s;
+    },
+    '13B': R => grass(R, '#a7b26e') +
+      field(R, '0,130 200,130 200,200 0,200', '#b4c27a', '#a1b068', 90, 6) +
+      `<polygon points="30,25 140,25 140,105 30,105" fill="#c9b78e"/>` +
+      house(R, 36, 30, 64, 28, '#7c5a46') + house(R, 106, 30, 30, 62, '#8a8580') + house(R, 40, 70, 30, 26, '#9b4a35') +
+      `<rect x="150" y="30" width="40" height="50" fill="#8f7a52"/>` + field(R, '150,30 190,30 190,80 150,80', '#7d6a45', '#6a5838', 0, 5) +
+      hedge(R, 0, 125, 200, 125, { trees: 2 }) + tree(R, 170, 100, 12) + tree(R, 15, 70, 11) + fence('M150 26 H192 V84 H150'),
+    '3B': R => grass(R, '#c9b46a', 40) +
+      field(R, '0,0 200,0 200,200 0,200', '#d9c27a', '#c9ae62', 8, 5, speckle(R, 120, ['#e6d391', '#bea258'])) +
+      track('M20 200 Q60 120 40 60 T90 0') + tractor(118, 70, 20) +
+      `<path d="M140 92 Q150 130 170 160" stroke="#b9a05a" stroke-width="7" fill="none" opacity=".6"/>` +
+      hedge(R, 0, 4, 200, 4, { trees: 1 }),
+    '7A': R => grass(R, '#a1b06a') +
+      field(R, '0,0 200,0 200,40 0,130', '#d1ba70', '#bfa55c', -24, 5) +
+      field(R, '0,138 200,48 200,200 0,200', '#9db45e', '#89a14d', 66, 6) +
+      hedge(R, 0, 134, 200, 44, { trees: 2 }) + hedge(R, 196, 4, 196, 196) + hedge(R, 4, 196, 196, 196, { trees: 1 }) + tree(R, 30, 30, 12),
+    '12B': R => grass(R, '#a2ab76', 220) + patches(R, 5, '#8c955f', 0.5) +
+      track('M0 60 Q80 80 120 140 T200 190') +
+      tree(R, 160, 40, 10, ['#3a5a2a', '#4f7434', '#6b9145', '#8db35a']) + tree(R, 40, 150, 8) + tree(R, 52, 160, 6) +
+      cow(R, 70, 40) + cow(R, 95, 55) + cow(R, 150, 110) + cow(R, 130, 160) + fence('M0 196 H200'),
+    '8A': R => grass(R, '#a2b16b') +
+      field(R, '8,8 192,8 192,140 8,140', '#a9bd69', '#93a957', 0, 6) +
+      orchard(R, 20, 155, 7, 2, 24) +
+      hedge(R, 4, 4, 196, 4, { trees: 2 }) + hedge(R, 4, 6, 4, 196) + hedge(R, 196, 6, 196, 196, { trees: 1 }) + hedge(R, 8, 145, 120, 145),
+    '4B': R => grass(R, '#cdb873', 40) +
+      field(R, '0,0 200,0 200,200 0,200', '#d6c081', '#c6ad6b', -12, 6, speckle(R, 100, ['#e3d29a', '#b89f5e'])) +
+      hay(R, 40, 50, 7) + hay(R, 70, 58, 7) + hay(R, 100, 66, 7) + hay(R, 130, 74, 7) + hay(R, 55, 120, 7) + hay(R, 88, 130, 7) + hay(R, 122, 140, 7) + hay(R, 160, 150, 7) +
+      hedge(R, 0, 196, 200, 196, { trees: 1 }),
+    '5B': R => grass(R, '#a4af6a') +
+      road('M200 70 Q160 80 140 95', 10) +
+      `<polygon points="36,40 150,40 150,150 36,150" fill="#c7b58b"/>` + speckle(R, 70, ['#b4a176', '#d6c59b'], 36, 40, 114, 110) +
+      house(R, 42, 46, 78, 28, '#6f6b66') + house(R, 124, 46, 24, 80, '#9b4a35') + house(R, 44, 110, 50, 30, '#8c6a4a') +
+      wall('M32 36 H154 V154 H32 Z') + pond(170, 165, 18, 11) + tree(R, 20, 20, 12) + tree(R, 180, 30, 11) + tree(R, 18, 175, 13) + hay(R, 108, 128, 6),
+    '11B': R => grass(R, '#a6ae74', 220) +
+      road('M0 30 Q90 60 120 120 T200 200', 11) +
+      tree(R, 40, 120, 11) + tree(R, 160, 60, 9) + tree(R, 172, 70, 7) + cow(R, 60, 170) + cow(R, 80, 180) + fence('M0 100 Q60 110 90 160 T110 200')
+  };
+  const cache = {};
+  function tileArt(id) { if (!cache[id]) cache[id] = TILEART[id](rngFor('tile-' + id)); return cache[id]; }
+
+  // ---------- jednotky ----------
+  const SIDE = { US: { bg: '#4f6b2c', ring: '#9dbb63', ink: '#f3eedc', dark: '#33461b' }, DE: { bg: '#2f5f6b', ring: '#86bcc8', ink: '#eef6f7', dark: '#1d3e46' } };
+  function helmet(side, cx, cy, s) {
+    return side === 'US'
+      ? `<path d="M${f(cx - 8.5 * s)} ${f(cy + 1 * s)} Q${f(cx - 8 * s)} ${f(cy - 9 * s)} ${cx} ${f(cy - 9 * s)} Q${f(cx + 8 * s)} ${f(cy - 9 * s)} ${f(cx + 8.5 * s)} ${f(cy + 1 * s)} Z"/>`
+      : `<path d="M${f(cx - 10 * s)} ${f(cy + 2.5 * s)} L${f(cx - 7 * s)} ${f(cy - 1 * s)} Q${f(cx - 7 * s)} ${f(cy - 9 * s)} ${cx} ${f(cy - 9 * s)} Q${f(cx + 7 * s)} ${f(cy - 9 * s)} ${f(cx + 7 * s)} ${f(cy - 1 * s)} L${f(cx + 10 * s)} ${f(cy + 2.5 * s)} Z"/>`;
+  }
+  // poprsí vojáka ve viewBoxu 40×40
+  function bust(side, t, C) {
+    let s = `<path d="M6 41 Q7 28 20 27 Q33 28 34 41 Z" fill="${C.ink}"/>`;
+    s += `<path d="M16 27.5 L20 33 L24 27.5" fill="none" stroke="${C.dark}" stroke-width="1.4"/>`;
+    s += `<rect x="17.5" y="22" width="5" height="6" fill="#d9bb93"/>`;
+    s += `<circle cx="20" cy="19.5" r="5.6" fill="#e8cfa9"/>`;
+    s += `<g fill="${C.dark}" stroke="${C.ink}" stroke-width=".9">${helmet(side, 20, 17.6, 0.82)}</g>`;
+    if (t === 'R') s += `<path d="M8 37 L31 11" stroke="#6b4e2e" stroke-width="3" stroke-linecap="round"/><path d="M24 19 L32.5 9.5" stroke="#222" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="33" r="2.6" fill="#e8cfa9"/>`;
+    else s += `<path d="M11 34 L15.5 22 M29 34 L24.5 22" stroke="${C.ink}" stroke-width="3.4" stroke-linecap="round"/><rect x="13.6" y="17.6" width="5.6" height="4.6" rx="1.4" fill="#1e1e1e"/><rect x="20.8" y="17.6" width="5.6" height="4.6" rx="1.4" fill="#1e1e1e"/><path d="M19.2 19.6h1.6" stroke="#1e1e1e" stroke-width="1.6"/>`;
+    return s;
+  }
+  function tokenSVG(side, t, sq, size) {
+    const C = SIDE[side];
+    return `<svg viewBox="0 0 40 40" width="${size}" height="${size}" aria-hidden="true">
+      <circle cx="21" cy="22" r="18" fill="#000" opacity=".35"/>
+      <circle cx="20" cy="20" r="18.5" fill="${C.ring}"/><circle cx="20" cy="20" r="16" fill="${C.bg}"/>
+      <clipPath id="tk${side}${t}${sq}${size}"><circle cx="20" cy="20" r="15.6"/></clipPath>
+      <g clip-path="url(#tk${side}${t}${sq}${size})">${bust(side, t, C)}</g>
+      <circle cx="31" cy="31" r="7" fill="#e2b43a" stroke="#1f1d17" stroke-width="1"/><text x="31" y="34.4" text-anchor="middle" font-size="10" font-weight="800" fill="#1f1d17" font-family="system-ui,sans-serif">${sq}</text>
+    </svg>`;
+  }
+  // stojící figurka na podstavci (viewBox 40×56)
+  function figureSVG(side, t, sq, w) {
+    const C = SIDE[side]; const h = Math.round(w * 1.4);
+    let body = `<g fill="${C.bg}" stroke="${C.dark}" stroke-width="1" stroke-linejoin="round">`;
+    body += `<path d="M14 46 L15 31 L13 30 Q13 22 20 21.5 Q27 22 27 30 L25 31 L26 46 Z"/>`; // trup + nohy
+    body += `<path d="M14 46 h5 v-12 h2 v12 h5" fill="${C.dark}" stroke="none" opacity=".35"/>`;
+    body += `<circle cx="20" cy="16" r="4.6" fill="#e3c9a4"/>`;
+    body += `<g stroke="none" fill="${C.dark}">${helmet(side, 20, 15.5, 0.62)}</g>`;
+    body += '</g>';
+    if (t === 'R') body += `<path d="M10 40 L29 18" stroke="#3b2f22" stroke-width="2.4" stroke-linecap="round"/><path d="M27 20 L31 15.5" stroke="#222" stroke-width="1.5" stroke-linecap="round"/><path d="M14 31 L19 26 M26 30 L22 27" stroke="${C.bg}" stroke-width="3" stroke-linecap="round"/>`;
+    else body += `<path d="M15 27 L18 18 M25 27 L22 18" stroke="${C.bg}" stroke-width="3" stroke-linecap="round"/><rect x="16" y="15" width="3.6" height="3.2" rx="1" fill="#222"/><rect x="20.4" y="15" width="3.6" height="3.2" rx="1" fill="#222"/>`;
+    return `<svg viewBox="0 0 40 56" width="${w}" height="${h}" aria-hidden="true">
+      <ellipse cx="22" cy="51" rx="16" ry="5" fill="#000" opacity=".35"/>
+      <ellipse cx="20" cy="49" rx="15" ry="5.5" fill="${C.dark}"/><ellipse cx="20" cy="47" rx="15" ry="5.5" fill="${C.bg}" stroke="${C.ring}" stroke-width="1.2"/>
+      ${body}
+      <text x="20" y="50.2" text-anchor="middle" font-size="7.5" font-weight="900" fill="#e2b43a" font-family="system-ui,sans-serif">${sq}</text>
+    </svg>`;
+  }
+  return { tileArt, tokenSVG, figureSVG };
+})();
+
 </script>
 <script>
 // ======================= UI =======================
@@ -768,7 +972,9 @@ const ART = {
   wheat: `<rect width="200" height="200" fill="#d9c27a"/><g stroke="#c2a95e" stroke-width="4"><path d="M0 18h200M0 40h200M0 62h200M0 84h200M0 106h200M0 128h200M0 150h200M0 172h200M0 194h200"/></g><rect x="120" y="70" width="22" height="12" rx="2" fill="#a8322a"/><path d="M0 6h200" stroke="#3f5a2f" stroke-width="10"/>`,
   meadow: `<rect width="200" height="200" fill="#a7ad7a"/><g fill="#8f9762"><ellipse cx="50" cy="60" rx="40" ry="22"/><ellipse cx="140" cy="140" rx="46" ry="26"/><ellipse cx="150" cy="40" rx="24" ry="12"/></g><g fill="#6b7a45"><circle cx="70" cy="150" r="12"/><circle cx="84" cy="158" r="9"/></g>`
 };
-let G = null, UI = { sel: null, mode: null, modal: null, lastAttack: null, auto: false, diff: 'normal', showLog: true, lastTiles: [] };
+function loadPrefs() { try { const p = JSON.parse(localStorage.getItem('odhodlani-prefs') || '{}'); return { style: p.style === 'figure' ? 'figure' : 'token', scale: [0.9, 1, 1.15, 1.3, 1.5].includes(p.scale) ? p.scale : 1 }; } catch (_) { return { style: 'token', scale: 1 }; } }
+function savePrefs() { try { localStorage.setItem('odhodlani-prefs', JSON.stringify(UI.prefs)); } catch (_) {} }
+let G = null, UI = { prefs: loadPrefs(), sel: null, mode: null, modal: null, lastAttack: null, auto: false, diff: 'normal', showLog: true, lastTiles: [] };
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -800,19 +1006,22 @@ function boardInner(t) {
     const x = T.col * (t + GAP), y = T.y * (t + GAP) / 2;
     const sel = selTiles.includes(id);
     const tokens = (S.US ? `<span class="tok us ${S.US}" title="${S.US === 'c' ? 'ovládáno – ty' : 'propátráno – ty'}">${S.US === 'c' ? '★' : '◉'}</span>` : '') + (S.DE ? `<span class="tok de ${S.DE}" title="${S.DE === 'c' ? 'ovládáno – VS' : 'propátráno – VS'}">${S.DE === 'c' ? '✚' : '◉'}</span>` : '');
-    const units = ['US', 'DE'].map(side => unitsOn(G, side, id).map(u => {
+    const all = ['US', 'DE'].flatMap(side => unitsOn(G, side, id).map(u => ({ side, u })));
+    const fig = UI.prefs.style === 'figure';
+    const n = Math.max(1, all.length);
+    const sz = fig ? Math.max(16, Math.floor(Math.min(t * 0.5, (t - 6) / (n * 0.72 + 0.28)))) : Math.max(20, Math.min(66, Math.floor(all.length > 2 ? (t - 20) / 2 : t * 0.44)));
+    const units = all.map(({ side, u }, i) => {
       const isT = mode && mode.k === 'attack' && side === 'DE';
-      let extra = '';
       let pct = '';
-      if (isT) { const att = G.units.US[mode.unit]; const d = totalDef(G, u, att.tile || DEPLOY.US); pct = ` ${Math.round(hitChance(d, 1) * 100)}%`; }
-      else extra = `<small>obr ${DEF_OF(u)}</small>`;
-      return `<button class="unit ${side.toLowerCase()} ${isT ? 'target' : ''}" data-unit="${side}:${u.key}" aria-label="${side === 'US' ? 'Tví' : 'VS'} ${esc(uname(u))}">${UNIT_SHORT[u.t]} ${u.sq}${pct}${u.markers ? ' <span class="mk">●' + (u.markers > 1 ? u.markers : '') + '</span>' : ''}${extra}</button>`;
-    }).join('')).join('');
+      if (isT) { const att = G.units.US[mode.unit]; const d = totalDef(G, u, att.tile || DEPLOY.US); pct = `<span class="pct">${Math.round(hitChance(d, 1) * 100)} %</span>`; }
+      const img = fig ? ARTGEN.figureSVG(side, u.t, u.sq, sz) : ARTGEN.tokenSVG(side, u.t, u.sq, sz);
+      return `<button class="ubtn ${isT ? 'target' : ''}" ${fig && i ? `style="margin-left:${-Math.round(sz * 0.28)}px"` : ''} data-unit="${side}:${u.key}" aria-label="${side === 'US' ? 'Tví' : 'VS'} ${esc(uname(u))}, obrana ${DEF_OF(u)}">${img}${u.markers ? `<span class="mk" title="žeton kontroly">${u.markers > 1 ? u.markers : ''}</span>` : ''}${pct}</button>`;
+    }).join('');
     h += `<div class="tile ${sel ? 'sel' : ''} ${UI.lastTiles.includes(id) ? 'last' : ''} ${UI.info === id ? 'info' : ''}" data-tile="${id}" style="left:${x}px;top:${y}px;width:${t}px;height:${t}px">
-      <svg class="art" viewBox="0 0 200 200" preserveAspectRatio="none" aria-hidden="true">${ART[T.art]}</svg>
+      <svg class="art" viewBox="0 0 200 200" preserveAspectRatio="none" aria-hidden="true">${ARTGEN.tileArt(id)}</svg>
       <div class="ctl">${tokens}</div>
       ${T.obj ? `<div class="obj" title="hodnota cíle">${T.obj}</div>` : ''}
-      <div class="units">${units}</div>
+      <div class="units ${fig ? 'figs' : ''}">${units}</div>
       <div class="cov" title="kryt">kryt ${T.cover}</div><div class="tid">${id}</div>
     </div>`;
   });
@@ -837,10 +1046,11 @@ function sizeBoard() {
     const W = vp.clientWidth;
     t = Math.min(140, Math.floor((W - 2 * pad - 3 * GAP) / 4));
     vp.style.height = (4 * t + 3 * GAP + 2 * pad) + 'px';
+    t = Math.round(t * UI.prefs.scale);
   } else {
     vp.style.height = '';
     const W = vp.clientWidth, H = vp.clientHeight;
-    t = Math.max(50, Math.floor(Math.min((W - 2 * pad - 3 * GAP) / 4, (H - 2 * pad - 3 * GAP) / 4)));
+    t = Math.max(50, Math.floor(Math.min((W - 2 * pad - 3 * GAP) / 4, (H - 2 * pad - 3 * GAP) / 4) * UI.prefs.scale));
   }
   const changed = t !== VIEW.t || vp.clientWidth !== VIEW.vw || vp.clientHeight !== VIEW.vh;
   VIEW.t = t; VIEW.bw = 4 * t + 3 * GAP; VIEW.bh = 4 * t + 3 * GAP; VIEW.vw = vp.clientWidth; VIEW.vh = vp.clientHeight;
@@ -1108,7 +1318,7 @@ function deStep() {
 // ---------- ovládání ----------
 function startGame(diff) {
   G = newGame((Math.random() * 1e9) | 0, diff, { controlRule: UI.rule || 'posily' });
-  UI = { sel: null, mode: null, modal: null, lastAttack: null, diff, lastTiles: [], speed: UI.speed || 1100, paused: false, vsMsg: null, rule: UI.rule || 'posily', info: null };
+  UI = { prefs: UI.prefs || loadPrefs(), sel: null, mode: null, modal: null, lastAttack: null, diff, lastTiles: [], speed: UI.speed || 1100, paused: false, vsMsg: null, rule: UI.rule || 'posily', info: null };
   fitView();
   startRound(G);
   render();
@@ -1143,6 +1353,8 @@ document.addEventListener('click', e => {
     else if (act === 'infox') { UI.info = null; }
     else if (act === 'vsinfo') { UI.modal = `<div class="panel" style="border:none;padding:0">${deHTML()}</div><div class="panel" style="border:none;padding:0;margin-top:14px">${usHTML()}</div><div class="actions"><button class="btn primary" data-act="close">Zavřít</button></div>`; }
     else if (act === 'log') { UI.modal = `${logHTML().replace('max-height:260px', '')}<div class="actions"><button class="btn primary" data-act="close">Zavřít</button></div>`; }
+    else if (act === 'style-token' || act === 'style-figure') { UI.prefs.style = act.slice(6); savePrefs(); UI.modal = menuHTML(); }
+    else if (act.startsWith('scale-')) { UI.prefs.scale = +act.slice(6); savePrefs(); VIEW.t = 0; UI.modal = menuHTML(); }
     else if (act === 'rule-posily' || act === 'rule-base') { UI.rule = act.slice(5); UI.modal = menuHTML(); }
     else if (act === 'rules') { UI.modal = rulesHTML(); }
     else if (act === 'menu') UI.modal = menuHTML();
@@ -1247,7 +1459,12 @@ window.addEventListener('popstate', () => {
 });
 
 function menuHTML() {
-  return `<h2>Nová hra</h2><p>Scénář 1: La Raye (15. června 1944). Hraješ za US Army, VS za Wehrmacht. Vyhrává, kdo první ovládá cíle v hodnotě 5. VS začíná s farmou 5B (3 body).</p>
+  return `<h2>Menu</h2><p>Scénář 1: La Raye (15. června 1944). Hraješ za US Army, VS za Wehrmacht. Vyhrává, kdo první ovládá cíle v hodnotě 5. VS začíná s farmou 5B (3 body).</p>
+  <h3>Vzhled</h3>
+  <div class="sub" style="margin-bottom:4px">Jednotky</div>
+  <div class="seg"><button class="btn ${UI.prefs.style !== 'figure' ? 'primary' : ''}" data-act="style-token">Žetony</button><button class="btn ${UI.prefs.style === 'figure' ? 'primary' : ''}" data-act="style-figure">Figurky</button></div>
+  <div class="sub" style="margin:8px 0 4px">Velikost dlaždic${UI.prefs.scale > 1 ? ' (větší mapa se posouvá tažením)' : ''}</div>
+  <div class="seg">${[0.9, 1, 1.15, 1.3, 1.5].map(v => `<button class="btn ${UI.prefs.scale === v ? 'primary' : ''}" data-act="scale-${v}">${Math.round(v * 100)} %</button>`).join('')}</div>
   <h3>Pravidlo ovládnutí</h3>
   <div class="actions">
     <button class="btn ${UI.rule !== 'base' ? 'primary' : ''}" data-act="rule-posily">Posily (doporučeno)</button>
